@@ -12,7 +12,7 @@ import { MOBILE } from './mobile.js'
 import { t, tn, getLang } from './i18n.js'
 import { useStore } from '../store/useStore.js'
 import { todayForCoach } from './coach-context.js'
-import { shareOf } from '../../../api/coach/core/categories.js'
+import { shareOf } from '../../../coach/core/categories.js'
 import { useUI } from '../store/useUI.js'
 
 const POLL_MS = 3000        // a job is running: often enough to feel live
@@ -298,7 +298,7 @@ export const JOB_ERRORS = {
   get auth() { return t('The Coach couldn’t sign in to its provider. The instance owner needs to check its setup.') },
   get missing() { return t('The Coach isn’t installed properly on this instance.') },
   get provider() { return t('The Coach couldn’t run. The instance owner needs to check its setup.') },
-  // The causes api/coach/core/failure.js sorts a provider failure into, each with its own fix.
+  // The causes coach/core/failure.js sorts a provider failure into, each with its own fix.
   get quota() { return t('The Coach hit its AI provider’s limit. Try again later, or the instance owner needs to check the plan or key.') },
   get schema() { return t('The Coach’s AI provider rejected the request format. The instance owner needs to try another model.') },
   get outage() { return t('The Coach’s AI provider is having an outage. Try again in a little while.') },

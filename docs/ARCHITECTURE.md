@@ -6,7 +6,7 @@ A map of the code for people about to change it. For running an instance, read
 
 ## The big picture
 
-One React app runs everywhere: in a browser against your server, inside the Android and iPhone
+One Redact app runs everywhere: in a browser against your server, inside the Android and iPhone
 apps (Capacitor), and as the browser-only demo. The server is small on purpose: plain `node:http`,
 JSON files on disk, passkeys for sign-in.
 
@@ -107,7 +107,7 @@ sequenceDiagram
 
 Every change carries its own timestamp, down to one setting or one field of a routine, so the merge
 keeps the newest edit of each and a deletion stays deleted. The server applies the same rules for
-writers that don't stamp (older apps, API scripts) in `api/sync-stamps.js`.
+writers that don't stamp (older apps, API scripts) in `api/syncstamps/`.
 
 ## Code that exists twice on purpose
 
@@ -116,8 +116,8 @@ imported. When you change one side, change the other in the same pull request:
 
 | Frontend | Server | Held together by |
 |---|---|---|
-| `lib/sync-merge.js` | `api/sync-stamps.js` | `lib/sync-stamps-parity.test.js` runs both on the same cases |
-| `lib/glyphs.js` | `api/coach/core/glyphs.js` | `lib/coach-parity.test.js` |
+| `lib/sync-merge.js` | `api/syncstamps/` | `lib/sync-stamps-parity.test.js` runs both on the same cases |
+| `lib/glyphs.js` | `coach/core/glyphs.js` | `lib/coach-parity.test.js` |
 | `lib/nudge.js` | `api/nudge.js` | mirrored cases in `lib/nudge.test.js` and `api/test/nudge.test.js` |
 | `lib/queue.js` | `api/queue.js` | mirrored cases in `lib/queue.test.js` and `api/test/queue.test.js` |
 
@@ -131,22 +131,19 @@ out), and the top-level fields of the same names stay the active gym's copy, whi
 every older app keeps using. `frontend/src/lib/gym-inventory.js` keeps the two in step on each
 change; its header says how and why.
 
-The Coach goes the other way: `frontend/src/lib/coach-local.js` imports `api/coach/core/` directly,
-so the phone apps run the same prompts and validation as the server. That is why the web image
-copies `api/coach/core/` into its build stage.
+The Coach goes the other way: `frontend/src/lib/coach-local.js` imports `coach/core/` directly,
+so the phone apps can run the Coach locally. The Go API embeds the same prompt text. That is why the web image
+copies `coach/core/` into its build stage.
 
 ## Server
 
-`api/server.js` is a single `node:http` server. Routes are keys of one object
-(`routes['GET /api/health']`), matched on method and path. Storage is two kinds of JSON file under
-`DATA_DIR`: `db.json` for users, passkeys, invites and push subscriptions,
-and one `state-<uid>.json` per profile. Every write goes to a temp file first and is renamed over
-the old one (`durable.js`), so a crash never leaves half a file.
+The Laravel for Go server registers routes from `api/routes/`. It stores users, passkeys, invites
+and push subscriptions in `db.json` under `DATA_DIR`, plus one `state-<uid>.json` per profile.
+Writes use a temporary file followed by an atomic rename.
 
-Sign-in is a passkey (`@simplewebauthn/server`), optionally a password, plus a signed session
-cookie. Phones get the same signed session as a bearer token, made by pairing with a one-time code
-(`device-link.js`). Every route is listed in `api/openapi.yaml`, and `openapi-routes.test.js` fails
-when the two disagree.
+Sign-in uses passkeys or an optional password and issues a signed session cookie. Phones obtain
+a bearer session by pairing with a one-time code. The public routes are documented in
+`api/openapi.yaml`.
 
 ## Exercise media
 

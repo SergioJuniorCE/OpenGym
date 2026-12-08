@@ -18,8 +18,8 @@ import { MOBILE } from '../lib/mobile.js'
 import { CATEGORY_TEXT } from '../lib/coach.js'
 import { getApiKey, setApiKey, clearApiKey } from '../lib/coach-secrets.js'
 import { coachLimits, clampCoachLimit, COACH_LIMITS } from '../lib/coach-device.js'
-import { HTTP_PROVIDERS, HTTP_PROVIDER_IDS, baseUrlFor, validateBaseUrl, phoneMayCall, providerOfKey, priceTier } from '../../../api/coach/core/providers.js'
-import { DATA_CATEGORIES } from '../../../api/coach/core/categories.js'
+import { HTTP_PROVIDERS, HTTP_PROVIDER_IDS, baseUrlFor, validateBaseUrl, phoneMayCall, providerOfKey, priceTier } from '../../../coach/core/providers.js'
+import { DATA_CATEGORIES } from '../../../coach/core/categories.js'
 import { ConnectSheet } from './MobileOnboarding.jsx'
 import { AiConsentSection } from '../components/CoachConsentSheet.jsx'
 import Icon from '../components/Icon.jsx'
@@ -215,7 +215,7 @@ export default function CoachSetup() {
   const findLocal = async () => {
     setBusy(true); setFound(null)
     try {
-      const { candidatesFor, discoverLocal } = await import('../../../api/coach/core/local-discovery.js')
+      const { candidatesFor, discoverLocal } = await import('../../../coach/core/local-discovery.js')
       const { loadRemote } = await import('../lib/remote.js')
       const remote = await loadRemote().catch(() => null)
       const hosts = [hostOf(remote?.url || '').replace(/:\d+$/, ''), 'localhost', 'ollama.local', 'lmstudio.local'].filter(Boolean)

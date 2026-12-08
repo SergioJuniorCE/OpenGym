@@ -192,13 +192,14 @@
         devShells.default = pkgs.mkShell {
           buildInputs = with pkgs; [
             nodejs_26
+            go_1_27
             coreutils
             git
           ];
           shellHook = ''
             echo "openGym dev shell (Node.js $(node --version))"
             echo "  cd frontend && npm install && npm run dev"
-            echo "  cd api && npm install && node server.js"
+            echo "  cd api && go run ."
           '';
         };
       }

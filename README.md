@@ -226,14 +226,12 @@ yourself and connecting to your server: [docs/MOBILE.md](docs/MOBILE.md).
 <p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/architecture-dark.png">
-  <img src="docs/diagrams/architecture.png" alt="Architecture: the phone talks HTTPS to nginx (web), which serves the app and proxies /api to the Node api; the api stores JSON in ./data. The exercise media ship inside the web image; the AI coach and MCP server are optional." width="520">
+  <img src="docs/diagrams/architecture.png" alt="Architecture: the phone talks HTTPS to nginx (web), which serves the app and proxies /api to the Go API; the api stores JSON in ./data. The exercise media ship inside the web image; the AI coach and MCP server are optional." width="520">
 </picture>
 </p>
 
-- **`frontend/`** is React 19 and Vite (React Router, Zustand), built to static files inside Docker.
-- **`api/`** is plain `node:http` with three dependencies: `@simplewebauthn/server` for passkeys,
-  `web-push` for notifications and `undici` for the AI coach's provider calls. Everything is
-  stored as JSON under `./data`.
+- **`frontend/`** is Redact and Vite (React Router, Zustand), built to static files inside Docker.
+- **`api/`** is the Laravel for Go backend for passkeys, workout data, notifications, and the AI Coach. It stores data as JSON under `./data`.
 - **`web/`** builds the frontend and serves it with nginx, proxying `/api` so the whole app sits on
   one origin, which passkeys require.
 

@@ -227,10 +227,9 @@ tools see consistent values regardless of when the suite runs. The pure lib func
 their own 92 tests in `frontend/src/lib/*.test.js`.
 
 `log_workout` has two more files: `write-tools.test.js` against a stand-in api (conflicts,
-retries, a rejected token, dry runs, duplicates), and `log-workout.e2e.test.js` against the real
-`api/server.js` on a temp data directory, which needs `npm ci` in `api/` (it skips without it on
-a laptop and fails under `CI`). The workout it builds is tested in
-`frontend/src/lib/log-workout.test.js`.
+retries, a rejected token, dry runs, duplicates), and `log-workout.e2e.test.js` against the Go API
+on a temporary data directory. Build the test binary with `npm run pretest` in `api/` before
+running the MCP integration tests.
 
 ## Roadmap
 

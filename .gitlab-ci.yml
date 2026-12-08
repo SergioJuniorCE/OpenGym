@@ -202,13 +202,11 @@ test:mcp:
     key:
       files:
         - mcp/package-lock.json
-        - api/package-lock.json
     paths:
       - mcp/.npm
   script:
-    # log_workout's end-to-end test drives the real api/server.js: the api's dependencies too
-    # (as test:api installs them), or that test fails here rather than skipping.
-    - (cd api && npm ci --cache ../mcp/.npm --prefer-offline --omit=optional)
+    - apk add --no-cache go
+    - (cd api && npm run pretest)
     - cd mcp
     - npm ci --cache .npm --prefer-offline --ignore-scripts
     - npx vitest run
@@ -234,23 +232,17 @@ test:mcp:
 test:api:
   extends: .node
   stage: test
-  cache:
-    key:
-      files:
-        - api/package-lock.json
-    paths:
-      - api/.npm
   script:
+    - apk add --no-cache go
     - cd api
-    - npm ci --cache .npm --prefer-offline --omit=optional
-    # The Coach tests run on node:test and drive the in-repo fixture provider plus a local mock
-    # of the Chat Completions shape, so the whole job works without an AI account or the network.
-    # Same suite `npm test` runs, plus the JUnit file and node's own coverage table.
-    - node --experimental-test-coverage --test
+    - go test -coverprofile=coverage.out ./...
+    - npm run pretest
+    - node --test
         --test-reporter=spec --test-reporter-destination=stdout
         --test-reporter=junit --test-reporter-destination=junit.xml
         test/*.test.js
     - cd ..
+    - npm test --prefix coach
     # The api's copy of the exercise catalogue and the prompt module are generated and committed.
     # A dataset or prompt change that forgets to regenerate them would otherwise only surface as
     # "the Coach can't find that exercise" — or a prompt edit that never reached the model.
@@ -259,14 +251,14 @@ test:api:
     # change that forgets to regenerate it publishes a reference for the previous version.
     - npm ci
     - node scripts/build-api-docs.mjs --check
-    # api/coach/core is imported by the server under bare node AND by the phone under Vite.
+    # coach/core is imported by the server under bare node AND by the phone under Vite.
     # vitest forgives what node does not (?raw, import.meta.glob); this runs outside vitest.
-    - node api/scripts/check-core-loadable.mjs
-  coverage: '/all files\s*\|\s*(\d+\.?\d*)/'
+    - node coach/check-loadable.mjs
   artifacts:
     when: always
     reports:
       junit: api/junit.xml
+    paths: [api/coverage.out]
   rules:
     - !reference [.rules, not_on_schedule]
     - when: on_success
@@ -301,7 +293,7 @@ build:images:
   parallel:
     matrix:
       - IMAGE: api
-        CONTEXT: "./api"
+        CONTEXT: "."
         DOCKERFILE: "./api/Dockerfile"
       - IMAGE: web
         CONTEXT: "."
@@ -392,32 +384,15 @@ build:api-check:
   stage: build
   needs: ["test:api"]
   script:
-    - docker build --pull --target default -t opengym-api:default ./api
-    - docker build --pull --target coach   -t opengym-api:coach   ./api
+    - docker build --pull --target default -t opengym-api:default -f api/Dockerfile .
+    - docker build --pull --target coach   -t opengym-api:coach   -f api/Dockerfile .
     # No --target, exactly like build:images. What it ships is whatever Dockerfile stage happens
     # to be last, and that untargeted artifact is the image every self-hoster pulls as :latest.
-    - docker build --pull -t opengym-api:published ./api
+    - docker build --pull -t opengym-api:published -f api/Dockerfile .
     # --- the published image has no AI runtime, and does not need one for the HTTPS providers
     - |
       set -eu
-      docker run --rm opengym-api:published node -e \
-        'import("@anthropic-ai/claude-agent-sdk").then(()=>{console.error("AI runtime present in the published image -- the last Dockerfile stage is no longer the runtime-free one");process.exit(1)},()=>process.exit(0))'
-      ! docker run --rm opengym-api:published codex --version 2>/dev/null
-      ! docker run --rm opengym-api:published bwrap --version 2>/dev/null
-      # npm is stripped from the published image (see api/Dockerfile) — its bundled tree was
-      # the only source of scanner findings, and nothing at runtime needs it.
-      ! docker run --rm opengym-api:published npm --version 2>/dev/null
-      ! docker run --rm opengym-api:published test -d /usr/local/lib/node_modules/npm
-      docker run --rm opengym-api:published node --input-type=module -e '
-        const { adapterFor } = await import("./coach/adapters/index.js");
-        for (const id of ["anthropic", "openai", "gemini", "compatible"]) {
-          const a = adapterFor(id);
-          if (!a || a.spawns !== false || typeof a.invoke !== "function") { console.error(id + " is not a usable HTTPS adapter in the published image"); process.exit(1); }
-        }
-        const r = await adapterFor("anthropic").check({}, {});
-        if (!r.ok || !r.needsKey) { console.error("anthropic.check() without a key should report a ready runtime that needs a key: " + JSON.stringify(r)); process.exit(1); }
-        console.log("HTTPS providers constructible on the published image");
-      '
+      docker run --rm opengym-api:published sh -ec '! command -v node && ! command -v codex && ! command -v bwrap'
     # --- the default image boots and serves
     - |
       set -eu
@@ -428,19 +403,13 @@ build:api-check:
         sleep 1
       done
       docker run --rm --network api-net curlimages/curl:8.12.1 -fsS http://api-default:3000/api/config | tee /dev/stderr | grep -q '"invite_only"'
-      docker run --rm opengym-api:default node -e \
-        'import("@anthropic-ai/claude-agent-sdk").then(()=>{console.error("AI runtime present in the default image");process.exit(1)},()=>process.exit(0))'
+      docker run --rm opengym-api:default sh -ec '! command -v node'
       docker rm -f api-default
       docker network rm api-net
     # --- the coach image carries a runnable Agent SDK, Codex and its sandbox
     - |
       set -eu
-      docker run --rm opengym-api:coach node --input-type=module -e '
-        const { adapterFor } = await import("./coach/adapters/index.js");
-        const r = await adapterFor("claude").check();
-        if (!r.ok) { console.error(r.error); process.exit(1); }
-        console.log(r.version);
-      '
+      docker run --rm opengym-api:coach node --input-type=module -e 'const { query } = await import("@anthropic-ai/claude-agent-sdk"); if (typeof query !== "function") process.exit(1)'
       docker run --rm opengym-api:coach codex --version
       docker run --rm opengym-api:coach bwrap --version
       # Owned by the user jobs drop to, and 0700 — a credential cache readable by anything else
@@ -468,7 +437,7 @@ build:api-check:
       allow_failure: true
 
 # The web image is built from the repository root, and the frontend imports the Coach core from
-# api/coach/core — a path the Dockerfile has to copy by hand. Nothing in test:frontend or the
+# coach/core — a path the Dockerfile has to copy by hand. Nothing in test:frontend or the
 # Pages build goes through that Dockerfile, so an MR could pass everything and still ship an
 # image that does not build (v1.2.15 did). Built here, never pushed.
 build:web-check:
@@ -497,7 +466,7 @@ build:web-check:
         paths:
           - "frontend/**/*"
           - "web/**/*"
-          - "api/coach/core/**/*"
+          - "coach/core/**/*"
           - ".gitlab-ci.yml"
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
       when: manual
@@ -826,7 +795,7 @@ pages:
       changes:
         paths:
           - "frontend/**/*"
-          - "api/coach/core/**/*"
+          - "coach/core/**/*"
           - ".gitlab-ci.yml"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
       when: manual

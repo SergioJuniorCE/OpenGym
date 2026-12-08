@@ -257,7 +257,7 @@ Trainer & gym does). Home shows one line for the newest unseen item.
 
 The member gets a notice and a push (`api/trainers/notify.js`, in their language,
 `api/trainers/push-copy.js` generated from `frontend/src/lib/trainer-notices.js` by
-`api/scripts/build-trainer-copy.mjs`) when a trainer confirms a connection, when their sharing
+`go generate ./trainernotify` from `api/`) when a trainer confirms a connection, when their sharing
 changes (on a hijacked account this is how the owner finds out), when they join a gym, when a
 trainer changes or suggests something, leaves a comment, or leaves the gym.
 

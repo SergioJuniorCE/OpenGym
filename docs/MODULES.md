@@ -87,6 +87,6 @@ advice you get or what your own assistant can answer.
   schedule, `directory()` in lib/integrations.js, and the settings index (`mod` on `PAGES` and
   `SEARCH` entries in views/settings-pages.js).
 - The server reads `S.modules` in three places: the Wrapped push (`api/wrapped.js`), scheduled Coach
-  reviews (`api/coach/core/due.js`) and the webhook hub (`api/integrations/index.js`).
+  reviews (`coach/core/due.js`) and the webhook hub (`api/integrations/index.js`).
 - A new module: add it to `MODULES` (and to a preset), its words to `modules-copy.js` and every
   locale, its `MODULE_KW` search words, then gate its surfaces with `isOn`.

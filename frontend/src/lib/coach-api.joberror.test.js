@@ -35,15 +35,15 @@ describe('jobErrorText for a job refused at start for safety', () => {
     expect(jobErrorText('unprivileged', 'COACH_UID is not set')).toBe(JOB_ERRORS.unprivileged)
   })
 
-  it('says it in the same words the enqueue refusal answers with (api/coach/routes.js)', () => {
-    const routes = readFileSync(new URL('../../../api/coach/routes.js', import.meta.url), 'utf8')
-    const atEnqueue = routes.match(/^\s*unprivileged: '([^']+)'/m)?.[1]
+  it('says it in the same words the enqueue refusal answers with (api/coachroutes/routes.go)', () => {
+    const routes = readFileSync(new URL('../../../api/coachroutes/routes.go', import.meta.url), 'utf8')
+    const atEnqueue = routes.match(/^\s*"unprivileged": "([^"]+)"/m)?.[1]
     expect(atEnqueue).toBeTruthy()
     expect(JOB_ERRORS.unprivileged.toLowerCase()).toBe(atEnqueue.toLowerCase() + '.')
   })
 })
 
-describe('jobErrorText for the provider causes the server sorts out (api/coach/core/failure.js)', () => {
+describe('jobErrorText for the provider causes the server sorts out (coach/core/failure.js)', () => {
   it('has a translated line of its own for each cause, not the generic one', () => {
     for (const cls of ['quota', 'schema', 'outage', 'unreachable']) {
       expect(jobErrorText(cls)).toBe(JOB_ERRORS[cls])

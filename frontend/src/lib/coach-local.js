@@ -1,7 +1,7 @@
 // The Coach, on a phone that brings its own API key.
 //
 // No server. The pipeline the server runs — payload allowlist, prompt, provider call, parser,
-// validator, one repair round — is imported from api/coach/core and run here, in-process, so
+// validator, one repair round — is imported from coach/core and run here, in-process, so
 // the phone gets exactly the code the server has and not a second opinion of it. The apply
 // engine, staleness, snapshot/revert and the log are the ones every build already uses.
 //
@@ -17,18 +17,18 @@
 //   - the pseudonym is drawn at random once and kept, rather than derived from a secret.
 //   - a proposal waits in the device file, not in S, so it survives an app kill without
 //     riding into a backup or a sync.
-import * as payloadLib from '../../../api/coach/core/payload.js'
-import { runPipeline } from '../../../api/coach/core/pipeline.js'
-import { waitingProposal } from '../../../api/coach/core/pending.js'
-import { isDue, FINAL_FAILURES, RETRY_AFTER_MS } from '../../../api/coach/core/due.js'
-import { HTTP_PROVIDERS, baseUrlFor, phoneMayCall } from '../../../api/coach/core/providers.js'
-import anthropic from '../../../api/coach/core/adapters/anthropic.js'
-import openai from '../../../api/coach/core/adapters/openai.js'
-import gemini from '../../../api/coach/core/adapters/gemini.js'
-import minimax from '../../../api/coach/core/adapters/minimax.js'
-import openrouter from '../../../api/coach/core/adapters/openrouter.js'
-import compatible from '../../../api/coach/core/adapters/compatible.js'
-import { modelSubstitute, compatProfile, rememberCompatProfile } from '../../../api/coach/core/adapters/http.js'
+import * as payloadLib from '../../../coach/core/payload.js'
+import { runPipeline } from '../../../coach/core/pipeline.js'
+import { waitingProposal } from '../../../coach/core/pending.js'
+import { isDue, FINAL_FAILURES, RETRY_AFTER_MS } from '../../../coach/core/due.js'
+import { HTTP_PROVIDERS, baseUrlFor, phoneMayCall } from '../../../coach/core/providers.js'
+import anthropic from '../../../coach/core/adapters/anthropic.js'
+import openai from '../../../coach/core/adapters/openai.js'
+import gemini from '../../../coach/core/adapters/gemini.js'
+import minimax from '../../../coach/core/adapters/minimax.js'
+import openrouter from '../../../coach/core/adapters/openrouter.js'
+import compatible from '../../../coach/core/adapters/compatible.js'
+import { modelSubstitute, compatProfile, rememberCompatProfile } from '../../../coach/core/adapters/http.js'
 import { nativeFetch } from './capacitor-fetch.js'
 import { getApiKey } from './coach-secrets.js'
 import { loadCoachDevice, saveCoachDevice, coachLimits } from './coach-device.js'

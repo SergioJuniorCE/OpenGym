@@ -1,10 +1,10 @@
 name: opengym
 
 services:
-  # Passkey auth + per-user data (the Go port, api-go/).
+  # Go API for passkey auth and per-user data.
   # image: prebuilt (docker compose pull). build: from source (docker compose up --build).
   api:
-    image: ghcr.io/duartesantos8/opengym-api:latest
+    image: ghcr.io/sergiojuniorce/opengym-api:edge
     # Default target: no AI runtime, no AI dependency — the image every instance has always had.
     # To opt into the AI Coach, build the other target instead:
     #     API_TARGET=coach docker compose up --build api
@@ -12,7 +12,7 @@ services:
     # default rather than build the coach one.
     build:
       context: .
-      dockerfile: api-go/Dockerfile
+      dockerfile: api/Dockerfile
       target: ${API_TARGET:-default}
     restart: unless-stopped
     env_file: .env
@@ -33,10 +33,10 @@ services:
       # needs backing up — if you lose it, sign the provider in again.
       - ./coach-auth:/coach-auth
 
-  # Builds the React frontend (multi-stage) and serves it, proxying /api → api
+  # Builds the Redact frontend and serves it, proxying /api → api
   # and the exercise animations, which are part of the image. Single origin for passkeys.
   web:
-    image: ghcr.io/duartesantos8/opengym-web:latest
+    image: ghcr.io/sergiojuniorce/opengym-web:edge
     build:
       context: .
       dockerfile: web/Dockerfile
@@ -78,7 +78,7 @@ services:
   # each request's own token. docs/MCP_REMOTE.md.
   mcp:
     profiles: [mcp]
-    image: ghcr.io/duartesantos8/opengym-mcp:latest
+    image: ghcr.io/sergiojuniorce/opengym-mcp:edge
     build:
       context: .
       dockerfile: mcp/Dockerfile

@@ -14,9 +14,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { hashPassword } from '../password.js';
-import { hashLinkCode } from '../device-link.js';
-import { MAX_PASSKEYS } from '../passkeys-store.js';
+import { hashPassword } from './support/password.js';
+import { hashLinkCode } from './support/device-link.js';
+import { MAX_PASSKEYS } from './support/passkeys-store.js';
 import { boundPort, softPasskey as makeSoftPasskey } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');

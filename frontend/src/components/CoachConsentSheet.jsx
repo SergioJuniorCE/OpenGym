@@ -1,7 +1,7 @@
 // The question the Coach asks once per AI provider, right before your training would first go
 // there (lib/coach-api.js ensureAiConsent), and the list in the Coach settings that takes it back.
 //
-// The lines below say what the payload actually carries (api/coach/core/payload.js build): one
+// The lines below say what the payload actually carries (coach/core/payload.js build): one
 // per DATA_CATEGORIES entry, plus what you type, which rides along as the review note or the
 // refine text. Short on purpose; the intake's consent screen has the long version.
 import { useEffect, useState } from 'react'
@@ -9,7 +9,7 @@ import { useUI } from '../store/useUI.js'
 import { useStore } from '../store/useStore.js'
 import { t } from '../lib/i18n.js'
 import { fmtDate, isoOf } from '../lib/format.js'
-import { DATA_CATEGORIES } from '../../../api/coach/core/categories.js'
+import { DATA_CATEGORIES } from '../../../coach/core/categories.js'
 import { aiConsents, withdrawAi, onAiConsentChange } from '../lib/coach-consent.js'
 import { emptyCoach } from '../lib/coach.js'
 import Icon from './Icon.jsx'

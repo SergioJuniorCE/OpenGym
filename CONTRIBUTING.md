@@ -6,11 +6,11 @@ to keep it that way: easy to read, easy to self-host.
 ## Project layout
 
 ```
-frontend/  React + Vite app (src/views, src/components, src/store, src/lib). Builds to static files.
+frontend/  Redact + Vite app (src/views, src/components, src/store, src/lib). Builds to static files.
            android/ and ios/ are the Capacitor shells for the phone apps, ios/ with the Apple
            Watch app and the widgets (docs/MOBILE.md).
-api/       Backend: server.js on plain node:http, three dependencies (@simplewebauthn/server,
-           web-push, undici). coach/ is the optional AI coach; openapi.yaml documents every route.
+api/       Laravel for Go backend. openapi.yaml describes the public routes.
+coach/     Shared JavaScript Coach logic, prompts, and tests.
 web/       Multi-stage Dockerfile (builds the frontend, serves it with nginx) and the nginx template.
 mcp/       Optional read-only MCP server for LLM clients (Claude Desktop, Cursor, ...). Not in the
            Docker build; it only runs when a client spawns it. See mcp/README.md.
@@ -32,13 +32,14 @@ docker compose up -d --build      # api + web on :8080
 
 cd frontend && npm install && npm run dev   # hot reload, proxies /api to :3000
 cd frontend && npm test                     # training logic, locales, components
-cd api && npm test
-cd mcp && npm test
+(cd api && go test ./... && npm test)
+npm test --prefix coach
+npm test --prefix mcp
 ```
 
 ## Guidelines
 
-- **Keep it dependency-light.** The frontend uses React, React Router and Zustand (plus the
+- **Keep it dependency-light.** The frontend uses Redact, React Router and Zustand (plus the
   Capacitor plugins for the phone apps); `api/` has three dependencies. A new dependency on either
   side is a hard sell.
 - **Match the style.** Small components, clear names, comments only where the *why* isn't obvious.

@@ -328,7 +328,7 @@ excluded routine, through `buildSessionEntries`.
 ## 7. Coach — read-context & plan fingerprint
 
 From [ENG-15](https://linear.app/factical/issue/ENG-15). The plan fingerprint is computed in
-two runtimes that share no build step (`frontend/src/lib/coach.js` and `api/coach/core/`) and
+two runtimes that share no build step (`frontend/src/lib/coach.js` and `coach/core/`) and
 must stay byte-for-byte matched. See `docs/AI_COACH.md` for the feature overview.
 
 **Canonical form** — one string form shared by both runtimes. `canonicalPlan` (both) and
@@ -358,10 +358,10 @@ keys; only the inner routine list is order-significant. `+` matches the ENG-12 d
 **Model payload.** `build()` sends `plan: cleanPlan(S)`, so `p.plan.week` values become
 `string[]`. The model is told, and told it still cannot compose a combined day:
 
-- `api/coach/prompts/common.md`, plan-reading notes — add: *"`plan.week` maps a weekday to
+- `coach/prompts/common.md`, plan-reading notes — add: *"`plan.week` maps a weekday to
   the list of routine ids trained that day — usually one; a combined day lists several, in
   training order."*
-- `api/coach/prompts/review.md`, the `week` change-op row — add: a proposed `week` change
+- `coach/prompts/review.md`, the `week` change-op row — add: a proposed `week` change
   names **exactly one** routine (or `"rest"` / `null`) and **replaces** the day; the Coach
   can move a day's routine but cannot build a combined day. On a combined day, `before` is
   the list, `after` is a single id.
@@ -370,14 +370,14 @@ keys; only the inner routine list is order-significant. `+` matches the ENG-12 d
 
 | File | Change |
 |---|---|
-| `api/coach/core/payload.js` — `canonicalPlan` | day value → `[].concat(S.week[d])`; filter `S.week?.[d]?.length` |
-| `api/coach/core/payload.js` — `cleanPlan` | same normalisation (stays ≡ `canonicalPlan` — the parity `coach.test.js` pins) |
-| `api/coach/core/payload.js` — `aggregates` | `plannedDays`: `filter(k => S.week[k]?.length)` — a combined day already counts as 1 |
-| `api/coach/core/plan-hash.js` — `hashPlan` | week join → `k + '=' + plan.week[k].join('+')` |
-| `api/coach/prompts/common.md` | one plan-reading bullet |
-| `api/coach/prompts/review.md` | `week` change-op clause |
+| `coach/core/payload.js` — `canonicalPlan` | day value → `[].concat(S.week[d])`; filter `S.week?.[d]?.length` |
+| `coach/core/payload.js` — `cleanPlan` | same normalisation (stays ≡ `canonicalPlan` — the parity `coach.test.js` pins) |
+| `coach/core/payload.js` — `aggregates` | `plannedDays`: `filter(k => S.week[k]?.length)` — a combined day already counts as 1 |
+| `coach/core/plan-hash.js` — `hashPlan` | week join → `k + '=' + plan.week[k].join('+')` |
+| `coach/prompts/common.md` | one plan-reading bullet |
+| `coach/prompts/review.md` | `week` change-op clause |
 
-`api/coach/jobs.js:315` (calls the fixed helpers), `api/coach/core/validate.js` (validates
+`api/coach/jobs.js:315` (calls the fixed helpers), `coach/core/validate.js` (validates
 the model's scalar proposed `week`; an array `beforeValue` for a combined day is
 display-only), the `api/coach/routes.js` handlers, and `cadence.js` (reads `cadence.weekly`)
 all need **no change**.

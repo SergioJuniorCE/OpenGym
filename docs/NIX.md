@@ -15,12 +15,12 @@ managed by your NixOS configuration. This document covers both.
 | Output | What it is |
 | --- | --- |
 | `packages.opengym-frontend` | The React/Vite PWA, built with `buildNpmPackage`. Static files land in `$out/share/opengym`, with the exercise stills and animations from `catalogue/media` in `exercise-media/` next to them. |
-| `packages.opengym-api` | The Node.js API (`node server.js`, wrapped as `bin/opengym-api`). |
+| `packages.opengym-api` | The Laravel for Go API (`bin/opengym-api`). |
 | `packages.opengym-mcp` | The MCP server for LLM clients (`bin/opengym-mcp`): read tools, plus `log_workout` once paired (`mcp/README.md`). |
 | `packages.default` | Alias for `opengym-frontend`. |
 | `apps.opengym` | Runs the **full local stack** — API + frontend (exercise media included) behind a throwaway Caddy (`nix run .#opengym`, default `http://localhost:8080`). |
 | `apps.default` | Alias for `opengym`. |
-| `devShells.default` | Development shell: Node.js 22, coreutils, git. |
+| `devShells.default` | Development shell with Go 1.27, Node.js 26, coreutils and git. |
 | `checks.nixos-module-eval` | Evaluates the module against a smoke-test config and asserts the resulting services/users/nginx state and extra environment. |
 | `checks.opengym-nixos-test` *(Linux)* | Boots a NixOS VM and exercises the HTTP contract end to end (API health, nginx vhost proxy, SPA, exercise media). |
 | `nixosTests.opengym` | The same VM test under the conventional `nixosTests` output. |
@@ -72,7 +72,7 @@ contrib/nix/
 ```
 
 Everything Nix lives under `contrib/nix/` so the flake stays out of the way of the project's own
-build (Docker, CI, the Node packages). The flake reads its sources — `api/`, `frontend/`, `mcp/`,
+build (Docker and CI). The flake reads its sources — `api/`, `frontend/`, `mcp/`,
 `catalogue/` — from the repository root two levels up, so it must be evaluated *from a checkout of
 the whole repo*, never from a sparse copy of `contrib/nix` alone.
 
@@ -104,7 +104,7 @@ inside it, the standard flow applies:
 
 ```bash
 cd frontend && npm install && npm run dev     # Vite dev server on :5173, proxies /api to :3000
-cd api && npm install && node server.js       # API on :3000
+cd api && go run .       # API on :3000
 cd mcp && npm test                            # MCP server tests
 ```
 

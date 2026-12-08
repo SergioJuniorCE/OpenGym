@@ -89,23 +89,18 @@ describe('a language picked after coach-api.js loaded', () => {
 
 /* The composer, the quick actions and the intake toast a refused request by its class,
  * JOB_ERRORS[e.data?.code], and fall back to the server's English only where there is no line.
- * These read api/coach/routes.js, where the refusals are worded, and pin that every class it
+ * These read api/coachroutes/routes.go, where the refusals are worded, and pin that every class it
  * sends has a line here. */
 describe('every refusal the server sends has a line here', () => {
   // Read by path, like Library.test.jsx reads index.css: under a DOM environment import.meta.url is
   // not a file URL. The suite runs from frontend/.
-  const routes = readFileSync(resolve(process.cwd(), '../api/coach/routes.js'), 'utf8')
+  const routes = readFileSync(resolve(process.cwd(), '../api/coachroutes/routes.go'), 'utf8').replace(/\r\n/g, '\n')
 
   // The guard in front of every Coach route answers 503 while the Coach is switched off or has
   // no provider. Its body carried the words and no class, so the app toasted the server's English.
   it('the Coach-off guard in front of every route names a class this map has a line for', () => {
-    const guard = routes.match(/const guard = [\s\S]*?\n {2}\};/)?.[0]
-    expect(guard).toBeTruthy()
-    const body = guard.match(/json\(res, 503, (\{[^}]*\})\)/)?.[1]
-    expect(body).toBeTruthy()
-    const cls = body.match(/code: '(\w+)'/)?.[1]
-    expect(cls, `the 503 guard answers ${body}, with no class`).toBeTruthy()
-    expect(body).toContain(`error: USER_ERROR.${cls}`)   // its words are that class's words
+    const cls = routes.match(/core.JSON\(503, core.Obj\{"error": userError\["(\w+)"\], "code": "\1"\}\)/)?.[1]
+    expect(cls).toBeTruthy()
     expect(Object.keys(JOB_ERRORS)).toContain(cls)
     expect(JOB_ERRORS[cls]).toBe('The Coach isn’t set up on this instance.')
   })
@@ -114,15 +109,15 @@ describe('every refusal the server sends has a line here', () => {
   // purpose (it names who can resolve it), so it keeps the server's words; every other class
   // gets the app's line.
   it('every class the enqueue refusal words has a line, except the verbatim shared-account one', () => {
-    const block = routes.match(/const USER_ERROR = \{([\s\S]*?)\n\};/)?.[1]
+    const block = routes.match(/var userError = map\[string\]string\{([\s\S]*?)\n\}/)?.[1]
     expect(block).toBeTruthy()
-    const classes = [...block.matchAll(/^\s*(\w+):/gm)].map(m => m[1])
+    const classes = [...block.matchAll(/^\s*"(\w+)":/gm)].map(m => m[1])
     expect(classes).toEqual(expect.arrayContaining(['off', 'busy', 'cap', 'consent', 'shared', 'unprivileged']))
     for (const cls of classes.filter(c => c !== 'shared')) expect(Object.keys(JOB_ERRORS), cls).toContain(cls)
   })
 
   it('the unprivileged line says what the server says, in the app\'s voice', () => {
-    const atEnqueue = routes.match(/^\s*unprivileged: '([^']+)'/m)?.[1]
+    const atEnqueue = routes.match(/^\s*"unprivileged":\s*"([^"]+)"/m)?.[1]
     expect(atEnqueue).toBeTruthy()
     expect(EN.JOB_ERRORS.unprivileged).toBe(atEnqueue[0].toUpperCase() + atEnqueue.slice(1) + '.')
   })
