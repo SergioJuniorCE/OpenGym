@@ -287,6 +287,8 @@ func TestTheDisclosureSaysWhichHostAJobWouldGoToAndNothingMore(t *testing.T) {
 func TestADebriefIsEnqueuedAsItsOwnKindAndTheCohortRoutesGate(t *testing.T) {
 	c, tok, _ := app(t, nil)
 	fresh(t, core.Obj{"community": false})
+	coachrun.ForcePrivilegeVerdict(&coachrun.Verdict{OK: true})
+	t.Cleanup(func() { coachrun.ForcePrivilegeVerdict(nil) })
 	writeState(t, "admin-1", sampleState())
 
 	status, body := get(t, c, tok, "/api/coach/cohort")
@@ -368,6 +370,8 @@ func TestADebriefIsEnqueuedAsItsOwnKindAndTheCohortRoutesGate(t *testing.T) {
 func TestAskTheCoachMidWorkoutSendsTheRunningSession(t *testing.T) {
 	c, tok, _ := app(t, nil)
 	fresh(t, nil)
+	coachrun.ForcePrivilegeVerdict(&coachrun.Verdict{OK: true})
+	t.Cleanup(func() { coachrun.ForcePrivilegeVerdict(nil) })
 	writeState(t, "admin-1", sampleState())
 	core.Locked(func() { coachjobs.ResolvePending("admin-1", coachjobs.Resolve{Dismissed: true}) })
 

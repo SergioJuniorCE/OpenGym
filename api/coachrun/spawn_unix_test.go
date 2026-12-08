@@ -3,7 +3,9 @@
 package coachrun
 
 import (
+	"os"
 	"os/exec"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -24,7 +26,18 @@ func TestATimeoutEndsTheRuntimesOwnChildrenToo(t *testing.T) {
 	if pid == "" {
 		t.Fatal("no grandchild pid")
 	}
-	if exec.Command("kill", "-0", pid).Run() == nil {
-		t.Fatalf("grandchild %s still running", pid)
+	for deadline := time.Now().Add(2 * time.Second); time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {
+		if exec.Command("kill", "-0", pid).Run() != nil {
+			return
+		}
+		if runtime.GOOS == "linux" {
+			// In containers the init process may leave the terminated child unreaped.
+			if stat, err := os.ReadFile("/proc/" + pid + "/stat"); err == nil {
+				if _, state, ok := strings.Cut(string(stat), ") "); ok && strings.HasPrefix(state, "Z ") {
+					return
+				}
+			}
+		}
 	}
+	t.Fatalf("grandchild %s still running", pid)
 }
