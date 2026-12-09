@@ -129,6 +129,10 @@ func Handle(route *routing.Router, key string, h web.Handler) *routing.Route {
 		res := wrapped(r)
 		if res == goneRes {
 			log.Printf("%s client went away mid-body", key)
+			// Global adds request-specific headers after this handler returns.
+			copy := *res
+			copy.Header = res.Header.Clone()
+			return &copy
 		}
 		return res
 	})

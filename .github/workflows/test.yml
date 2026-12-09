@@ -152,7 +152,7 @@ jobs:
       - name: Unit and component tests
         working-directory: frontend
         run: >
-          npx vitest run
+          npx vitest run --maxWorkers=2
           --reporter=default --reporter=json --outputFile.json=test-results.json
           --reporter=junit --outputFile.junit=junit.xml
           --coverage --coverage.provider=v8 --coverage.include='src/**'
@@ -237,7 +237,7 @@ jobs:
       - name: HTTP acceptance tests
         working-directory: api
         run: >
-          node --test
+          node --test --test-concurrency=4
           --test-reporter=spec --test-reporter-destination=stdout
           --test-reporter=../scripts/ci/node-test-reporter.mjs --test-reporter-destination=test-results.jsonl
           --test-reporter=junit --test-reporter-destination=junit.xml

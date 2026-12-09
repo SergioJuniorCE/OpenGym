@@ -28,10 +28,10 @@ HTTPS on a LAN without a public domain has [its own guide](SELF_HOSTING_HTTPS.md
 Requirements: [Docker](https://docs.docker.com/get-docker/) with the Compose plugin.
 
 ```bash
-git clone https://github.com/DuarteSantos8/openGym   # or https://gitlab.com/DuarteSantos8/opengym — same repo
-cd openGym
+git clone https://github.com/SergioJuniorCE/OpenGym
+cd OpenGym
 cp .env.example .env
-docker compose pull   # prebuilt images from ghcr.io (amd64 + arm64; the same images are on GitLab's registry) — or skip and build from source
+docker compose pull   # this repository's GHCR images, amd64 and arm64
 docker compose up -d
 ```
 
@@ -39,6 +39,8 @@ docker compose up -d
 - Open **http://localhost:8080** and create a profile with a passkey.
 - Rather build from source than pull prebuilt images? Skip `docker compose pull` and run
   `docker compose up -d --build` instead — no Node needed locally either way.
+- Before the first `edge` publish, use the source build. To pull private GHCR packages, sign in
+  to GHCR on the machine that runs Compose or Podman with credentials that can read those packages.
 
 Check it's healthy:
 
@@ -729,7 +731,7 @@ them. Spell them out (here for QNAP; use your share's path):
 name: opengym
 services:
   api:
-    image: ghcr.io/duartesantos8/opengym-api:latest
+    image: ghcr.io/sergiojuniorce/opengym-api:edge
     restart: unless-stopped
     env_file: /share/Container/opengym/.env
     environment:
@@ -739,7 +741,7 @@ services:
     volumes:
       - /share/Container/opengym/data:/data
   web:
-    image: ghcr.io/duartesantos8/opengym-web:latest
+    image: ghcr.io/sergiojuniorce/opengym-web:edge
     restart: unless-stopped
     depends_on: [api]
     ports:

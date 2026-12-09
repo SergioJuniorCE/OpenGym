@@ -80,8 +80,9 @@ jobs:
             tz: America/Los_Angeles
             shift: ''
             shuffle: false
-          # The calendar six weeks on: fixed fixture dates that age out of a window.
-          - name: six weeks ahead
+          # Shift the browser fixtures to catch fixed calendar dates that age out of a window.
+          # Go reads Linux time directly, so its HTTP tests keep both client and server on real time.
+          - name: frontend six weeks ahead
             tz: UTC
             shift: '+42d'
             shuffle: false
@@ -128,13 +129,13 @@ jobs:
         working-directory: frontend
         run: |
           LD_PRELOAD="${FAKE_PRELOAD:-}" node -e 'console.log("clock:", new Date().toString())'
-          LD_PRELOAD="${FAKE_PRELOAD:-}" npx vitest run ${{ matrix.shuffle && '--sequence.shuffle' || '' }} --reporter=default --reporter=json --outputFile.json=test-results.json
+          LD_PRELOAD="${FAKE_PRELOAD:-}" npx vitest run --maxWorkers=2 ${{ matrix.shuffle && '--sequence.shuffle' || '' }} --reporter=default --reporter=json --outputFile.json=test-results.json
       - name: API suite
         id: api
         continue-on-error: true
         working-directory: api
         run: >
-          LD_PRELOAD="${FAKE_PRELOAD:-}" node --test --test-reporter=spec --test-reporter-destination=stdout
+          node --test --test-concurrency=4 --test-reporter=spec --test-reporter-destination=stdout
           --test-reporter=../scripts/ci/node-test-reporter.mjs --test-reporter-destination=test-results.jsonl test/*.test.js
       - name: Report
         if: always()

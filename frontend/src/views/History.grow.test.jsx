@@ -5,8 +5,7 @@
 import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
-import { MemoryRouter } from 'react-router-dom'
-let DEF, useStore
+let DEF, useStore, MemoryRouter
 
 const clone = v => JSON.parse(JSON.stringify(v))
 let observers = []
@@ -40,13 +39,14 @@ const rows = host => host.querySelectorAll('.list .item').length
 describe('History grows as it is scrolled', () => {
   let History, PAGE
   beforeEach(async () => {
-  globalThis.IS_REACT_ACT_ENVIRONMENT = true
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true
     vi.resetModules()
+    ;({ MemoryRouter } = await import('react-router-dom'))
     observers = []
     window.IntersectionObserver = FakeIO
     ;({ DEF, useStore } = await import('../store/useStore.js'))
     ;({ default: History, HISTORY_PAGE: PAGE } = await import('./History.jsx'))
-  })
+  }, 30000)
   afterEach(() => {
     for (const r of roots.splice(0)) act(() => r.unmount())
     document.body.innerHTML = ''

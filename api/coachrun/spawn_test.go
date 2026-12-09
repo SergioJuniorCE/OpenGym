@@ -52,6 +52,9 @@ func helperEnv(mode string) map[string]string {
 func helper(t *testing.T, mode string, opts RunOptions) Result {
 	t.Helper()
 	opts.Env = helperEnv(mode)
+	if testing.CoverMode() != "" {
+		opts.Env["GOCOVERDIR"] = t.TempDir()
+	}
 	return Run(os.Args[0], []string{"-test.run=^TestHelperRun$"}, opts)
 }
 

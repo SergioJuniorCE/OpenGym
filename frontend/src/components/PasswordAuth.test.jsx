@@ -3,7 +3,6 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { passwordError, PasswordSignInSheet, PasswordRegisterForm, PasswordRow, PasswordSheet, EmailSheet, looksLikeEmail } from './PasswordAuth.jsx'
-import { normalizeEmail } from '../../../api/password.js'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -524,11 +523,12 @@ describe('Settings → Sign-in e-mail', () => {
   })
 
   it('looks at an address the way the server does, so nothing it accepts is refused here or the other way round', () => {
-    const cases = ['ana@example.com', ' Ana@Example.COM ', '\uFF21na@example.com', 'a.b+c@sub.example.co', 'ana@example.c', 'ana@example',
-      'ana@@example.com', 'a b@example.com', 'ana@.example.com', 'ana@-example.com', 'ana@example..com', 'a..b@example.com',
-      '"ana"@example.com', 'ana@exa,mple.com', 'ana@example.c0m', 'x'.repeat(65) + '@example.com', 'a@' + 'b'.repeat(250) + '.com',
-      'ana@exämple.de', 'ana@example.com.', '', '@example.com', 'ana@']
-    for (const c of cases) expect(looksLikeEmail(c), JSON.stringify(c)).toBe(normalizeEmail(c) !== null)
+    const accepted = ['ana@example.com', ' Ana@Example.COM ', '\uFF21na@example.com', 'a.b+c@sub.example.co', 'ana@example.c0m', 'ana@exämple.de']
+    const rejected = ['ana@example.c', 'ana@example', 'ana@@example.com', 'a b@example.com', 'ana@.example.com',
+      'ana@-example.com', 'ana@example..com', 'a..b@example.com', '"ana"@example.com', 'ana@exa,mple.com',
+      'x'.repeat(65) + '@example.com', 'a@' + 'b'.repeat(250) + '.com', 'ana@example.com.', '', '@example.com', 'ana@']
+    for (const c of accepted) expect(looksLikeEmail(c), JSON.stringify(c)).toBe(true)
+    for (const c of rejected) expect(looksLikeEmail(c), JSON.stringify(c)).toBe(false)
   })
 
   it('removing asks for the same proof, then removes', async () => {

@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"app/coachjobs"
+	"app/coachkit"
 	"app/core"
 )
 
@@ -145,19 +146,36 @@ func TestAnAnswerTheModelWasPaidForCountsAsTheReviewEvenWhenUnusable(t *testing.
 	}
 
 	// A call that never reached the model read nothing, so the same workouts are asked about again.
-	t.Setenv("FIXTURE_MODE", "crash")
+	t.Setenv("FIXTURE_MODE", "timeout")
 	pushWorkout(S, "w2")
 	writeState(t, dir, uid, S)
 	tickNow(t, uid)
 	settle(t, uid)
-	if got := core.Str(lastHistory(t, uid), "errorClass"); got != "provider" {
-		t.Fatalf("errorClass = %q, want provider", got)
+	if got := core.Str(lastHistory(t, uid), "errorClass"); got != "timeout" {
+		t.Fatalf("errorClass = %q, want timeout", got)
 	}
+	before := historyLen(t, uid)
 	tickNow(t, uid)
-	if jobNow(t, uid) == nil {
-		t.Fatal("a provider that fell over is retried on the next tick")
+	if jobNow(t, uid) != nil || historyLen(t, uid) != before {
+		t.Fatal("a passing failure must wait for the retry window")
 	}
+	withMu(func() {
+		rec := coachjobs.ReadUser(uid)
+		history := core.List(rec, "history")
+		history[len(history)-1].(core.Obj)["at"] = core.NowMs() - coachkit.RetryAfterMS
+		data, err := core.Marshal(rec)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := core.AtomicWrite(core.Path("coach", core.SafeID(uid)+".json"), data, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	})
+	tickNow(t, uid)
 	settle(t, uid)
+	if historyLen(t, uid) != before+1 {
+		t.Fatal("a provider that fell over is retried after the wait")
+	}
 }
 
 func TestAProposalNobodyHasAnsweredIsNotReplacedByTheNextScheduledReview(t *testing.T) {

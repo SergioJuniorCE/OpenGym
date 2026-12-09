@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { levelsFor, summarize, logLine, sharingError, consentWords, TRAINER_CONSENT, sharingOn } from './sharing-api.js'
-import { CONSENT_TEXTS } from '../../../api/consent.js'
+import { serverConsentText } from '../test/server-consent.js'
 
 describe('sharing helpers', () => {
   it('offers only the levels a category can reach, and the lead row only See', () => {
@@ -31,7 +31,7 @@ describe('sharing helpers', () => {
     expect(sharingError({ message: 'boom' })).toBe('boom')
   })
   it('the app’s copy of the consent text is the server’s, so it can be translated', () => {
-    expect(TRAINER_CONSENT).toBe(CONSENT_TEXTS.trainer.text)
+    expect(TRAINER_CONSENT).toBe(serverConsentText('trainer'))
     expect(consentWords({ text: 'A newer text' })).toBe('A newer text')
     expect(sharingOn({ trainers: { on: true } })).toBe(true)
     expect(sharingOn({})).toBe(false)

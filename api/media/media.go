@@ -211,6 +211,11 @@ func Default() *Store { return instance }
 func Enabled() bool { return on }
 
 func init() {
+	core.OnRemoveUser(func(uid string) {
+		if instance != nil {
+			instance.RemoveUser(uid)
+		}
+	})
 	core.OnStart(func() error {
 		l := MediaLimits(nil)
 		on = l.Enabled

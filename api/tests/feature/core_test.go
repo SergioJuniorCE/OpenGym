@@ -4,6 +4,10 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"go.laravel.com/routing"
+	"go.laravel.com/web"
+
+	"app/core"
 	"app/routes"
 	"app/tests"
 )
@@ -21,6 +25,18 @@ func TestPreflightAnswersTheApp(t *testing.T) {
 	c.Do(req).AssertStatus(204).
 		AssertHeader("Access-Control-Allow-Origin", "capacitor://localhost").
 		AssertHeader("Access-Control-Allow-Private-Network", "true")
+}
+
+func TestInterruptedRequestDoesNotReuseOriginHeaders(t *testing.T) {
+	c := tests.NewWith(t, nil, func(r *routing.Router) {
+		core.Handle(r, "GET /interrupted", func(*web.Request) *web.Response {
+			return core.Fail(core.ErrClientGone)
+		})
+	})
+	first := httptest.NewRequest("GET", "/interrupted", nil)
+	first.Header.Set("Origin", "capacitor://localhost")
+	c.Do(first).AssertStatus(400).AssertHeader("Access-Control-Allow-Origin", "capacitor://localhost")
+	c.Get("/interrupted").AssertStatus(400).AssertHeaderMissing("Access-Control-Allow-Origin")
 }
 
 func TestDotSegmentsAreRefused(t *testing.T) {

@@ -147,8 +147,8 @@ The full list of what changed release by release is in the [changelog](CHANGELOG
 You need [Docker](https://docs.docker.com/get-docker/) with Compose.
 
 ```bash
-git clone https://github.com/DuarteSantos8/openGym
-cd openGym
+git clone https://github.com/SergioJuniorCE/OpenGym
+cd OpenGym
 cp .env.example .env
 docker compose pull      # prebuilt images, amd64 + arm64 (skip this to build from source)
 docker compose up -d
@@ -163,10 +163,8 @@ Traefik and nginx, and there are separate guides for
 [HTTPS on a LAN](docs/SELF_HOSTING_HTTPS.md), [a Mac with Tailscale](docs/SELF_HOSTING_MAC.md) and [Kubernetes](docs/SELF_HOSTING_KUBERNETES.md).
 
 > [!NOTE]
-> Images are published from the same tag to `ghcr.io/duartesantos8/opengym-{api,web}`
-> (what `docker-compose.yml` pulls) and `registry.gitlab.com/duartesantos8/opengym/{api,web}`. Swap
-> the `image:` lines if you prefer GitLab's registry, or run `docker compose up -d --build` to build
-> locally. Either way you don't need Node on the host.
+> Compose pulls `edge` from `ghcr.io/sergiojuniorce/opengym-{api,web}`. For a source build,
+> run `docker compose up -d --build`. Either mode runs without Node installed on the host.
 
 <details>
 <summary><b>Configuration reference</b> (all through <code>.env</code>)</summary>
@@ -313,10 +311,10 @@ plan is in [ROADMAP.md](ROADMAP.md), and the issues sit in the
   quick back-and-forth. Usually the fastest way to get an answer.
 - **[Discussions](https://github.com/DuarteSantos8/openGym/discussions)** for questions and ideas
   you want the next person to find by searching.
-- **[Issues](https://github.com/DuarteSantos8/openGym/issues)** for reproducible bugs and agreed-on
+- **[Issues](https://github.com/SergioJuniorCE/OpenGym/issues)** for reproducible bugs and agreed-on
   work. Login trouble is almost always an `RP_ID`/`ORIGIN` mismatch; the
   [self-hosting guide](docs/SELF_HOSTING.md) covers it.
-- **[Pull requests](https://github.com/DuarteSantos8/openGym/pulls)** are welcome; start with
+- **[Pull requests](https://github.com/SergioJuniorCE/OpenGym/pulls)** are welcome; start with
   [CONTRIBUTING.md](CONTRIBUTING.md).
 
 <a href="https://github.com/DuarteSantos8/openGym/graphs/contributors">
@@ -325,11 +323,8 @@ plan is in [ROADMAP.md](ROADMAP.md), and the issues sit in the
 
 ### Where the code lives
 
-GitHub is the home of the project. [gitlab.com/DuarteSantos8/opengym](https://gitlab.com/DuarteSantos8/opengym)
-is a mirror, updated by a GitHub Actions workflow on every push to `main` and every release tag. It
-exists because its CI builds the multi-arch images and the SBOMs for its registry (the APKs are
-built and signed on the release machine and attached to the GitHub release). Nothing is merged there by hand. In the changelog, `!NN` refers to a GitLab merge request
-from the weeks in August and September 2026 when the project lived there.
+This standalone port lives in [SergioJuniorCE/OpenGym](https://github.com/SergioJuniorCE/OpenGym).
+Historical `!NN` entries in the changelog refer to merge requests in the original project's GitLab repository.
 
 ## How openGym is built
 
