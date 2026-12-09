@@ -65,14 +65,14 @@ contrib/nix/
   flake.lock         Locked inputs
   opengym.nix        The NixOS module (options + systemd/nginx wiring)
   frontend.nix       buildNpmPackage → $out/share/opengym (+ exercise-media/ from catalogue/media)
-  api.nix            buildNpmPackage → bin/opengym-api
+  api.nix            buildGo127Module → bin/opengym-api
   mcp.nix            buildNpmPackage → bin/opengym-mcp
   default.nix        package-set aggregator (used by both the flake and the module); reads the
                      release version from api/package.json
 ```
 
 Everything Nix lives under `contrib/nix/` so the flake stays out of the way of the project's own
-build (Docker and CI). The flake reads its sources — `api/`, `frontend/`, `mcp/`,
+build (Docker and CI). The flake reads its sources — `api/`, `frontend/`, `coach/`, `mcp/`,
 `catalogue/` — from the repository root two levels up, so it must be evaluated *from a checkout of
 the whole repo*, never from a sparse copy of `contrib/nix` alone.
 

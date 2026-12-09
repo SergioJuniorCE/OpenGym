@@ -138,6 +138,15 @@ certificate. No domain to buy, no open ports, and nothing reachable from the int
    `ORIGIN=https://myhost.tail1234.ts.net`). Since Tailscale is the only way in, you can also set
    `WEB_PORT=127.0.0.1:8080` so the container isn't reachable from the rest of your LAN.
 
+To reserve the root for a home hub, mount openGym at `/gym/` with this command:
+
+```bash
+tailscale serve --bg --set-path=/gym http://127.0.0.1:8080
+```
+
+Serve strips the mount path before forwarding, so leave `BASE_PATH` empty and keep the same
+`RP_ID` and `ORIGIN`. Open `https://myhost.tail1234.ts.net/gym/` from your phone.
+
 Phones need the Tailscale app connected to open openGym. The address comes from the machine's
 name in your tailnet, so renaming the host or moving openGym to another machine changes it, and
 with it `RP_ID` (see the note on passkeys below).
