@@ -12,11 +12,14 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const mocks = vi.hoisted(() => {
   const state = { S: null, user: null, MOBILE: false }
   state.toast = vi.fn()
+  // One function, as the real store has: KeptChangesRows re-asks it whenever it changes, and a
+  // new one per read would loop (Redact flushes in microtasks, so the loop never yields).
+  const keptChanges = async () => []
   state.snapshot = () => ({
     S: state.S, user: state.user, coachLocal: null,
     sync: { status: 'ok', offline: false, pending: false, auth: false, lastError: null, lastSynced: Date.now(), server: 'https://gym.example.com' },
     update: vi.fn(), replaceState: vi.fn(), setUser: vi.fn(), pullState: vi.fn(), pushState: vi.fn(), resetDemo: vi.fn(),
-    syncNow: vi.fn(), unsyncedChanges: () => ({ owed: false, count: 0 }), keptChanges: async () => [],
+    syncNow: vi.fn(), unsyncedChanges: () => ({ owed: false, count: 0 }), keptChanges,
     disconnectServer: vi.fn(), signOut: vi.fn(), signOutAll: vi.fn(), adoptProfile: vi.fn(),
   })
   return state
