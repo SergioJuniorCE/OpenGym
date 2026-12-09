@@ -1,5 +1,5 @@
 // "Sign in with OpenRouter" in the app: OpenRouter's official OAuth PKCE flow
-// (api/coach/core/openrouter-oauth.js) wired to the two places that hold a key.
+// (coach/core/openrouter-oauth.js) wired to the two places that hold a key.
 //
 //   Web (the admin card): the page goes to openrouter.ai and comes back to this same address with
 //   ?code=…; the verifier waits in sessionStorage meanwhile, and the key is filed on the server as
@@ -8,7 +8,7 @@
 //   through https://opengym.ch/openrouter/ to opengym://openrouter, which the session catches; the
 //   key goes into secure storage like a pasted one. Headless mode (a code to paste) is the
 //   fallback when the way back does not work.
-import { makePkce, authUrl, readCallback, pastedCode, exchangeCode, PHONE_CALLBACK, APP_RETURN } from '../../../api/coach/core/openrouter-oauth.js'
+import { makePkce, authUrl, readCallback, pastedCode, exchangeCode, PHONE_CALLBACK, APP_RETURN } from '../../../coach/core/openrouter-oauth.js'
 
 const PENDING = 'og_openrouter_pending'
 const MAX_AGE_MS = 10 * 60000

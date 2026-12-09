@@ -1,16 +1,13 @@
-/* Shared scaffolding for the api tests.
- *
- * Every module under coach/ resolves DATA_DIR at import time (the same way server.js does),
- * so a test that wants its own data directory has to set the variable before the first
- * import. Hence dynamic imports everywhere below, and one helper that does it in the right
- * order. node:test runs each file in its own process, so one directory per file is enough.
+/* Shared scaffolding for the api's HTTP tests: each spawns the Go server (serverCmd) on its own
+ * data directory and talks to it over HTTP, the way the apps do.
  */
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-/* The port a spawned server.js actually bound.
+/* The port the spawned server actually bound.
  *
  * Never pick one for it. Opening a listener on 0, reading the port, closing it and handing the
  * number to a child that binds it a process start later leaves a window the kernel re-issues
@@ -154,3 +151,9 @@ export function softPasskey(ORIGIN = 'http://localhost:8080') {
   };
 }
 
+
+/* What a server test spawns: the binary `npm test` builds first (pretest), or OPENGYM_SERVER_BIN.
+ * Named .exe on every OS so one npm script works on Windows too. spawn(...serverCmd(), opts). */
+export function serverCmd() {
+  return [process.env.OPENGYM_SERVER_BIN || path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'opengym-api.exe'), []];
+}

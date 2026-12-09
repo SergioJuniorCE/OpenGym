@@ -16,8 +16,8 @@ downloaded at start-up. There are only a few resources to create:
   works as well), plus a cert-manager Certificate for the hostname.
 
 ```bash
-git clone https://github.com/DuarteSantos8/openGym   # or https://gitlab.com/DuarteSantos8/opengym, same repo
-cd openGym
+git clone https://github.com/SergioJuniorCE/OpenGym
+cd OpenGym
 # In kubernetes/deployment.yaml, set RP_ID and ORIGIN in spec.template.spec.containers[api].env
 # to your hostname, and the hostname in kubernetes/httproute.yaml.
 kubectl apply -k kubernetes/
@@ -35,13 +35,12 @@ Notes:
   called `eg` in `envoy-gateway-system` with an `https` listener; change both to match your
   cluster. The Gateway has to terminate TLS; this was tested with
   [Envoy Gateway](https://gateway.envoyproxy.io) and [cert-manager](https://cert-manager.io).
-- The images are the published `ghcr.io/duartesantos8/opengym-api` and `opengym-web`. The AI
+- The images are `ghcr.io/sergiojuniorce/opengym-api` and `ghcr.io/sergiojuniorce/opengym-web`. The AI
   Coach with an API key works on that same API image; the Claude and Codex sign-in providers
   need the `coach` build target, which is not published, so build it yourself (see
   [AI_COACH.md](AI_COACH.md)).
-- The images are pinned to a release (`1.4.5`), the API and the web image always to the same
-  one. To update, read the release notes, set the new version on both and apply again; pinning
-  to `latest` instead means a restarted pod can come back on a version you never chose.
+- The manifests use `edge`, published from `main`. To make a rollout reproducible, replace both
+  tags with the image digests from the same publish run and apply the manifests again.
 - Coming from a version before 1.4.0: the `media-download` initContainer and the `opengym-media`
   PVC are gone, since the media now ship in the web image. Once the new pod runs, delete the old
   claim with `kubectl delete pvc opengym-media -n fitness` (`kubectl apply -k` leaves it in place).

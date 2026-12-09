@@ -14,15 +14,14 @@ media are licensed separately (NOTICE.md).
 ## Project layout
 
 ```
-frontend/   React 19 + Vite app (src/views, src/components, src/store, src/lib, src/sheets.jsx).
+frontend/   Redact + Vite app (src/views, src/components, src/store, src/lib, src/sheets.jsx).
             android/ + ios/ are the Capacitor shells (docs/MOBILE.md); ios/ also holds the watch
             app (Watch, WatchCore, WatchWidgets), the widgets and the animation-pack downloader.
             android/wear is the Wear OS watch app (Kotlin, Compose; docs/WEAR_OS.md), on the same
             watch protocol as the Apple Watch (lib/watch-sync.js). garmin/ is the Garmin Connect IQ
             watch app (Monkey C; docs/GARMIN.md), on a cut-down snapshot (lib/garmin-snapshot.js).
-api/        Backend: server.js (plain node:http) plus small testable modules beside it.
-            coach/ is the optional AI coach; coach/core/ is shared with the phone apps.
-            openapi.yaml documents every route.
+api/        Laravel for Go backend. openapi.yaml documents the public routes.
+coach/      Shared JavaScript Coach logic and prompt sources.
 web/        Multi-stage Dockerfile (builds frontend, adds catalogue/media, serves with nginx) and
             nginx.conf.template (serves the app, proxies /api).
 catalogue/  The exercise database: exercises/<id>.json, i18n/, licensed 180 px media/.
@@ -66,8 +65,7 @@ cd frontend && npm run build:mobile   # VITE_MOBILE build + 180 px media from ca
 
 There is no linter/formatter config and no TypeScript; match the existing style by hand.
 
-GitHub (`github.com/DuarteSantos8/openGym`) is the home of the project; `.github/workflows/mirror.yml`
-pushes `main` and `v*` tags to the GitLab mirror (fast-forward only, never push or merge there).
+Open pull requests and issues only in `SergioJuniorCE/OpenGym`.
 Pull requests are gated by `.github/workflows/test.yml`; `ios.yml` compiles the iPhone app on a Mac
 runner. Release packages (APK, Play bundle, App Store IPA) are built and signed on the release
 machine, never in CI (see "Exercise media" below and docs/APP_STORES.md).
@@ -122,20 +120,9 @@ machine, never in CI (see "Exercise media" below and docs/APP_STORES.md).
   `i18n-core.js`). A new `t()` string goes into every pack; pt-BR inherits from pt and has a
   fingerprint test (`scripts/pt-br-inheritance-fingerprint.mjs`).
 
-### API (`api/server.js`)
+### API (`api/`)
 
-Plain `node:http`, no framework. Requests are dispatched through a `routes` object keyed by
-`'METHOD /path'` (e.g. `routes['GET /api/health']`); add an endpoint by adding a key and its entry
-in `openapi.yaml` (`openapi-routes.test.js` compares them). State is JSON under `DATA_DIR`:
-`db.json` (users, credentials, push subscriptions, invites) and `state-<uid>.json` per user,
-written temp-then-rename (`durable.js`). Custom-exercise photos and videos live in
-`DATA_DIR/uploads` (`media.js`). Auth is WebAuthn passkeys (`@simplewebauthn/server`), an optional
-password, and a signed session cookie (HMAC with `DATA_DIR/secret`); paired phones get the same
-session as a bearer token. Optional pieces are gated by env vars: `ADMIN_UIDS`, `INVITE_ONLY`,
-`ALLOW_GUEST`, `PASSWORD_LOGIN`, `AUDIT_*`, `API_TOKENS` (scoped `ogt_` tokens, `tokens.js`,
-docs/API_TOKENS.md: never a session, only `/api/token/*`), `INTEGRATIONS` (`api/integrations/`: providers, sealed
-connections in `DATA_DIR/integrations/`, the outbound webhook; docs/INTEGRATIONS.md). Web Push (`web-push`, VAPID keys in `data/vapid.json`)
-drives rest-timer and reminder notifications.
+Read [the Go API guide](api/README.md) when changing a backend package, a public route, or the generated Coach data.
 
 ### Sync
 
@@ -148,11 +135,11 @@ and per field, so the newest edit of each wins and deletions stay deleted.
 
 The API image cannot import the frontend, so some rules are hand-copied. Change both sides
 together: `lib/sync-merge.js` and `api/sync-stamps.js` (parity test), `lib/glyphs.js` and
-`api/coach/core/glyphs.js` (parity test), `lib/nudge.js` and `api/nudge.js`, `lib/queue.js` and
+`coach/core/glyphs.js` (parity test), `lib/nudge.js` and `api/nudge.js`, `lib/queue.js` and
 `api/queue.js` (mirrored test cases only, nothing compares the code), and the workout card's
 button moves in `android/.../WorkoutCard.java` and `LiveActivityTick` in
 `ios/App/App/WorkoutActivity.swift` (each has its own tests). The other way round,
-`lib/coach-local.js` imports `api/coach/core/` directly so the phones run the same coach pipeline.
+`lib/coach-local.js` imports `coach/core/` directly so the phones run the same coach pipeline.
 
 ### MCP server (`mcp/src`)
 
@@ -188,7 +175,7 @@ never feed the media to an AI tool.
 
 ## Guidelines from CONTRIBUTING.md worth knowing before changing code
 
-- **Dependency-light is a hard constraint.** Frontend: React + Router + Zustand (plus Capacitor
+- **Dependency-light is a hard constraint.** Frontend: Redact + React Router + Zustand (plus Capacitor
   plugins). `api/`: three dependencies. New dependencies are a hard sell either side.
 - Don't commit `data/`. Don't add or replace anything in `catalogue/media/`.
 - Training-logic changes (progression, 1RM, session read-back) need a unit test in `src/lib`

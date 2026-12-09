@@ -173,6 +173,8 @@ export const auditReason = msg => adminT(REASONS[msg] || (msg ? String(msg) : ''
 
 // What an `auth.proof.fail` was confirming (the server's `act`).
 const ACTS = {
+  'oidc-link': 'linking the identity provider',
+  'oidc-unlink': 'unlinking the identity provider',
   'email': 'changing the sign-in e-mail',
   'email-remove': 'removing the sign-in e-mail',
   'password': 'setting or changing the password',

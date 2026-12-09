@@ -1,4 +1,4 @@
-// What the Coach offered to do in a chat answer (api/coach/core/ask-actions.js): each one a card
+// What the Coach offered to do in a chat answer (coach/core/ask-actions.js): each one a card
 // that opens a preview, and nothing happens until "yes" there. Routines and plan edits never come
 // this way; they arrive as the plan card or the review card with their own Apply and Undo.
 // Also: the pages a web-researched answer used, as links under it.

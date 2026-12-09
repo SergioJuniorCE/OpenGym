@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { serverConsentText } from '../test/server-consent.js'
 import { ownItems, applyImport, importedRefs, originOf, browseTypes, cardLine, bylineOf, originLine, hasCopy, newerThanCopy } from './shared-items.js'
 import { libraryOf, libraryOn, sharedError, LIBRARY_CONSENT } from './shared-api.js'
 
@@ -16,9 +17,8 @@ describe('the library gate', () => {
     expect(libraryOn(config, { id: 'u' })).toBe(true)
     expect(browseTypes(config.shared).map(x => x.id)).toEqual(['sound'])
   })
-  it('the consent text is the server\'s canonical one', async () => {
-    const { currentConsent } = await import('../../../api/consent.js')
-    expect(currentConsent('library').text).toBe(LIBRARY_CONSENT)
+  it('the consent text is the server\'s canonical one', () => {
+    expect(serverConsentText('library')).toBe(LIBRARY_CONSENT)
     expect(LIBRARY_CONSENT).toMatch(/public to everyone on this server/)
     expect(LIBRARY_CONSENT).not.toMatch(/—/)
   })

@@ -3,6 +3,7 @@
    with ORIGIN, and every write is refused. The log has to say which setting fixes it, and the 403
    carries a `code` the app turns into a sentence instead of a bare "cross-origin request refused".
    A passkey ceremony made at the wrong address says the same. Real server.js in a child. */
+import { serverCmd } from './helpers.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -24,7 +25,7 @@ async function startServer(t) {
     users: [{ id: 'u1', name: 'Ana', created: new Date().toISOString() }],
     creds: [key.row('u1')], subs: [], invites: []
   }));
-  const child = spawn(process.execPath, ['server.js'], {
+  const child = spawn(...serverCmd(), {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN, RP_ID: 'localhost' }
   });
@@ -36,13 +37,22 @@ async function startServer(t) {
   return h;
 }
 const post = (h, p, body, headers = {}) => fetch(h.api + p, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) });
+// The server logs before it answers, but its stderr and the HTTP reply reach this process on two
+// pipes in no set order: wait for the line rather than read the log the moment the reply is in.
+async function refusedLine(h) {
+  for (let i = 0; i < 100; i++) {
+    const line = h.log.split('\n').find(l => l.startsWith('refused cross-origin'));
+    if (line) return line;
+    await new Promise(r => setTimeout(r, 20));
+  }
+}
 
 test('a write from the LAN address names ORIGIN in the log and the answer', async t => {
   const h = await startServer(t);
   const r = await post(h, '/api/login/options', {}, { Origin: 'http://10.11.0.4:3030' });
   assert.equal(r.status, 403);
   assert.deepEqual(await r.json(), { error: 'cross-origin request refused', code: 'origin-mismatch', expected: ORIGIN });
-  const line = h.log.split('\n').find(l => l.startsWith('refused cross-origin'));
+  const line = await refusedLine(h);
   assert.match(line, /origin="http:\/\/10\.11\.0\.4:3030" expected=http:\/\/localhost:8080/);
   assert.match(line, /set ORIGIN=http:\/\/10\.11\.0\.4:3030 and RP_ID=10\.11\.0\.4 on the api service/);
 });
@@ -52,7 +62,7 @@ test('a page on another site gets the same refusal, and the log does not advise 
   const r = await post(h, '/api/login/options', {}, { Origin: 'https://evil.test', 'Sec-Fetch-Site': 'cross-site' });
   assert.equal(r.status, 403);
   assert.equal((await r.json()).code, 'origin-mismatch');
-  const line = h.log.split('\n').find(l => l.startsWith('refused cross-origin'));
+  const line = await refusedLine(h);
   assert.doesNotMatch(line, /set ORIGIN/);
 });
 

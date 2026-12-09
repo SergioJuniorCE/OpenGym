@@ -3,7 +3,7 @@
 // the L row, where the menu opens), is kept when the workout is saved, and shows as a small line
 // under the row in the workout and after the set in History. It goes into the CSV export
 // (`set_note`), MCP get_workout (`sets[].note`) and, like a workout's own note, the Coach's full
-// workouts (api/coach/core/payload.js cleanWorkout); never into share cards or the PDF's numbers.
+// workouts (coach/core/payload.js cleanWorkout); never into share cards or the PDF's numbers.
 export const SET_NOTE_MAX = 140
 
 /** The set's note, trimmed, or '' when it has none. */

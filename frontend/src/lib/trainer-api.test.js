@@ -1,10 +1,9 @@
 // The trainer dashboard's pure helpers: who shows first, flags and changes in words, how an
 // assignment will land, whether the dashboard shows at all. And the server's trainer write
-// (api/trainers/ops.js) merging on a member's device like any second device's change, `_by` and all.
+// (api/trainerops) merging on a member's device like any second device's change, `_by` and all.
 import { describe, expect, it } from 'vitest'
 import { sortMembers, flagText, changeText, changeLines, assignOutcome, assignResult, showsDashboard, trainerRoles, trainerError, initials, attentionOf } from './trainer-api.js'
 import { mergeStates } from './sync-merge.js'
-import { applyOps, cleanOps } from '../../../api/trainers/ops.js'
 
 const m = (id, name, summary = {}, extra = {}) => ({ grantId: 'g' + id, member: { id, name }, summary: { flags: [], ...summary }, ...extra })
 
@@ -73,7 +72,10 @@ describe('a trainer change merges on the member’s device like a second device'
   it('keeps the routine with its _by label and the phone’s own offline edit of another field', () => {
     const base = { unit: 'kg', routines: [{ id: 'r1', name: 'Push', ex: [{ id: 'bench' }], _ts: 10 }], week: {}, workouts: [], bodyweight: [] }
     const server = JSON.parse(JSON.stringify(base))
-    applyOps(server, cleanOps([{ op: 'routine.put', id: 'r1', routine: { name: 'Push', ex: [{ id: 'bench' }, { id: 'dip' }] } }]), { by: { id: 'u_marco', name: 'Marco' }, t: 100 })
+    server.routines[0] = {
+      id: 'r1', name: 'Push', ex: [{ id: 'bench' }, { id: 'dip' }], _ts: 100,
+      _f: { ex: 100, _by: 100 }, _by: { kind: 'trainer', id: 'u_marco', name: 'Marco', at: 100 },
+    }
     // Meanwhile the phone renamed it, offline, later.
     const phone = JSON.parse(JSON.stringify(base))
     phone.routines[0] = { ...phone.routines[0], name: 'Push day', _ts: 200, _f: { name: 200 } }

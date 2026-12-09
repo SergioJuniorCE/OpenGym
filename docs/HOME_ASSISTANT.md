@@ -9,6 +9,10 @@ openGym runs happily next to Home Assistant, and there are two ways to connect t
 
 ## The community add-on
 
+The Home Assistant sidebar add-on applies a patch to the upstream Node API. It needs a Go
+adapter to run with this repository's images. The built-in webhook integration works with the
+Go API.
+
 [**opengym-ha**](https://github.com/Amantux/opengym-ha) is a Home Assistant add-on and a HACS
 integration for openGym. It is maintained by a community contributor, not by this project, and is
 not tested or supported here: problems with the add-on or its sensors belong in
@@ -55,7 +59,7 @@ If the person leaving is the owner, make another admin the owner first (**Make o
 Direct access from outside Home Assistant is off by default; when it is turned on, openGym's own
 sign-in (passkeys, or a password if `PASSWORD_LOGIN` is on) applies as usual.
 
-### Install
+### Install with an upstream Node-based release
 
 1. In Home Assistant: *Settings → Add-ons → Add-on store → ⋮ → Repositories*, add
    `https://github.com/Amantux/opengym-ha`, install **openGym** and start it.

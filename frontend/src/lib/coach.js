@@ -72,7 +72,7 @@ export const coachAvailable = (config, user, { demo, mobile, coachMode } = {}) =
     : demo ? true : !!(config?.coach?.enabled && user)
 
 // What each data category means, in the user's words. Rendered from the same list the payload
-// builder uses (api/coach/core/categories.js), so the screen cannot promise less than leaves.
+// builder uses (coach/core/categories.js), so the screen cannot promise less than leaves.
 // Each entry returns [title, detail] in the current language, through literal t() calls so
 // check-source-strings sees every key. When the screens passed these to t() as variables the
 // checker could not see them, and eight of the ten had no translation in any pack.
@@ -83,7 +83,7 @@ export const CATEGORY_TEXT = {
   profile: () => [t('What you tell the Coach'), t('Your intake answers, including any limitations or injuries you describe.')],
   prefs: () => [t('A few preferences'), t('Your unit, your language and which effort scale you log.')]
 }
-// The categories each person switches on or off (api/coach/core/categories.js OPTIONAL_CATEGORIES).
+// The categories each person switches on or off (coach/core/categories.js OPTIONAL_CATEGORIES).
 export const OPTIONAL_TEXT = {
   records: () => [t('Strength trends'), t('Estimated one-rep maxes of your main lifts over the last twelve weeks.')],
   measurements: () => [t('Body measurements'), t('Your latest measurements and the ones from about eight weeks before.')],
@@ -127,7 +127,7 @@ export function canonicalPlan(S) {
   }
 }
 
-/** FNV-1a-ish 64-bit fingerprint. Mirror of hashPlan in api/coach/core/plan-hash.js. */
+/** FNV-1a-ish 64-bit fingerprint. Mirror of hashPlan in coach/core/plan-hash.js. */
 export function hashPlan(plan) {
   const canon = JSON.stringify({
     routines: (plan?.routines || []).map(r => [r.id, r.name, r.prog, (r.ex || []).map(e =>
@@ -154,7 +154,7 @@ export const planHash = S => hashPlan(canonicalPlan(S))
 const findRoutine = (S, id) => (S.routines || []).find(r => r.id === id) || null
 const findEx = (routine, id) => (routine?.ex || []).find(e => e.id === id) || null
 
-// The Coach reads a routine's name cut at 80 characters (NAME_MAX in api/coach/core/payload.js),
+// The Coach reads a routine's name cut at 80 characters (NAME_MAX in coach/core/payload.js),
 // and the server copies that cut name into a rename's `before`. Compared whole, a longer name
 // never matched, and every rename of it was shown as already overtaken by an edit. Not imported
 // from payload.js, which would pull the exercise catalogue into the main bundle; coach.test.js

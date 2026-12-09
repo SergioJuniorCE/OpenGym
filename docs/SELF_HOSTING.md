@@ -28,10 +28,10 @@ HTTPS on a LAN without a public domain has [its own guide](SELF_HOSTING_HTTPS.md
 Requirements: [Docker](https://docs.docker.com/get-docker/) with the Compose plugin.
 
 ```bash
-git clone https://github.com/DuarteSantos8/openGym   # or https://gitlab.com/DuarteSantos8/opengym — same repo
-cd openGym
+git clone https://github.com/SergioJuniorCE/OpenGym
+cd OpenGym
 cp .env.example .env
-docker compose pull   # prebuilt images from ghcr.io (amd64 + arm64; the same images are on GitLab's registry) — or skip and build from source
+docker compose pull   # this repository's GHCR images, amd64 and arm64
 docker compose up -d
 ```
 
@@ -39,6 +39,8 @@ docker compose up -d
 - Open **http://localhost:8080** and create a profile with a passkey.
 - Rather build from source than pull prebuilt images? Skip `docker compose pull` and run
   `docker compose up -d --build` instead — no Node needed locally either way.
+- Before the first `edge` publish, use the source build. To pull private GHCR packages, sign in
+  to GHCR on the machine that runs Compose or Podman with credentials that can read those packages.
 
 Check it's healthy:
 
@@ -72,7 +74,7 @@ you're poking at the API directly:
 
 - `POST /api/pair/create` (needs a session plus the owner proof: a passkey, or the current
   password where that counts) and `POST /api/pair/redeem` (doesn't) implement
-  this — see `api/server.js`. The returned token is the exact same signed value a cookie
+  this — see `api/session/`. The returned token is the exact same signed value a cookie
   carries, so "sign out everywhere" invalidates it too — and a phone has no passkey to sign
   back in with, so every paired phone has to be **paired again** afterwards. The phone says
   so ("Your server no longer accepts this phone") and keeps its data until it is.
@@ -135,6 +137,15 @@ certificate. No domain to buy, no open ports, and nothing reachable from the int
 3. Use that hostname as your domain below (`RP_ID=myhost.tail1234.ts.net`,
    `ORIGIN=https://myhost.tail1234.ts.net`). Since Tailscale is the only way in, you can also set
    `WEB_PORT=127.0.0.1:8080` so the container isn't reachable from the rest of your LAN.
+
+To reserve the root for a home hub, mount openGym at `/gym/` with this command:
+
+```bash
+tailscale serve --bg --set-path=/gym http://127.0.0.1:8080
+```
+
+Serve strips the mount path before forwarding, so leave `BASE_PATH` empty and keep the same
+`RP_ID` and `ORIGIN`. Open `https://myhost.tail1234.ts.net/gym/` from your phone.
 
 Phones need the Tailscale app connected to open openGym. The address comes from the machine's
 name in your tailnet, so renaming the host or moving openGym to another machine changes it, and
@@ -729,7 +740,7 @@ them. Spell them out (here for QNAP; use your share's path):
 name: opengym
 services:
   api:
-    image: ghcr.io/duartesantos8/opengym-api:latest
+    image: ghcr.io/sergiojuniorce/opengym-api:edge
     restart: unless-stopped
     env_file: /share/Container/opengym/.env
     environment:
@@ -739,7 +750,7 @@ services:
     volumes:
       - /share/Container/opengym/data:/data
   web:
-    image: ghcr.io/duartesantos8/opengym-web:latest
+    image: ghcr.io/sergiojuniorce/opengym-web:edge
     restart: unless-stopped
     depends_on: [api]
     ports:
@@ -1364,9 +1375,9 @@ longest ago makes room. The activity log records each code made (`admin.recovery
 login, so the owner's way back is a command on the server, which works for any profile:
 
 ```sh
-docker compose exec api node recover.js "Their name"
+docker compose exec api opengym-api recover "Their name"
 # several profiles with that name? it lists them; pick one:
-docker compose exec api node recover.js --id <profile id>
+docker compose exec api opengym-api recover --id <profile id>
 ```
 
 It prints a one-time code to use as above. The command asks the running server for the code over
@@ -1374,8 +1385,8 @@ a local Unix socket that only the server's own user can open (in the image: root
 `docker compose exec` runs as; the AI Coach's sandboxed jobs cannot reach it). It never edits
 `db.json` itself, because the server keeps its data in memory and would overwrite such a change
 on its next save. So the server has to be running: `docker compose up -d` first. On Kubernetes:
-`kubectl exec deploy/<deployment> -c api -- node recover.js "Their name"`. Outside Docker, run
-`node recover.js` from the api directory as the same user and with the same `DATA_DIR` as the
+`kubectl exec deploy/<deployment> -c api -- opengym-api recover "Their name"`. Outside Docker, run
+`go run . recover` from the `api/` directory as the same user and with the same `DATA_DIR` as the
 server (or set `ADMIN_SOCKET_DIR` for both).
 
 The phone app never uses a passkey at all: it pairs with a one-time code from a signed-in

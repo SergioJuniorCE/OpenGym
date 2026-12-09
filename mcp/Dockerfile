@@ -29,12 +29,11 @@ COPY mcp/package.json mcp/package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force \
  && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
-# The helpers the tools import, and the one api module they reach (the streak rules), each
-# beside its package.json so node reads them as the ES modules they are.
+# The app and Coach helpers the tools import, each beside its package.json.
 COPY frontend/package.json /app/frontend/package.json
 COPY frontend/src/lib/ /app/frontend/src/lib/
-COPY api/package.json /app/api/package.json
-COPY api/coach/core/ /app/api/coach/core/
+COPY coach/package.json /app/coach/package.json
+COPY coach/core/ /app/coach/core/
 COPY mcp/src/ ./src/
 
 ENV NODE_ENV=production

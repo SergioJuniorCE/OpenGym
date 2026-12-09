@@ -1,18 +1,19 @@
 import { describe, it, expect } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { globSync, readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { auditCat, auditLabel, auditReason, auditLine, auditAct, fmtWhen } from './audit.js'
 
-// Every event name and reason code the server can emit, read off api/server.js itself rather
-// than kept as a second list here: the hand-kept copy silently missed the three pairing events
-// for several releases, and the dashboard printed 'auth.pair.create' at the operator (QA C18).
-// If a new one is added there without a label here, the first test fails rather than the
+// Every event name and reason code the server can emit, read off the Go api's source itself
+// rather than kept as a second list here: the hand-kept copy silently missed the three pairing
+// events for several releases, and the dashboard printed 'auth.pair.create' at the operator (QA
+// C18). If a new one is added there without a label here, the first test fails rather than the
 // dashboard quietly printing a dotted identifier at a person.
-const SERVER = readFileSync(new URL('../../../api/server.js', import.meta.url), 'utf8')
-// Every quoted auth./admin./media. name, not only `audit(req, '…'`: a name with a hyphen
-// ('admin.first-user') or one picked by a ternary slipped past that pattern and reached the
-// dashboard raw.
-const EVENTS = [...new Set([...SERVER.matchAll(/['"`]((?:auth|admin|media)\.[a-z0-9.-]+)['"`]/g)].map(m => m[1]))]
-const REASONS = [...new Set([...SERVER.matchAll(/msg: '([a-z-]+)'/g)].map(m => m[1]))]
+const API = new URL('../../../api/', import.meta.url)
+const SERVER = globSync('**/*.go', { cwd: fileURLToPath(API), exclude: ['node_modules/**', '**/*_test.go'] })
+  .map(f => readFileSync(new URL(f, API), 'utf8')).join('\n')
+// Go passes event names directly to the audit functions or chooses one in an ev assignment.
+const EVENTS = [...new Set([...SERVER.matchAll(/(?:\bAudit(?:Fail)?\(\s*[^,]+,\s*|\bev\s*:?=\s*)"((?:auth|admin|media)\.[a-z0-9.-]+)"/g)].map(m => m[1]))]
+const REASONS = [...new Set([...SERVER.matchAll(/"msg": "([a-z-]+)"/g)].map(m => m[1]))]
 
 describe('auditLabel', () => {
   it('has a sentence for every event the server emits', () => {
@@ -83,9 +84,9 @@ describe('auditLine', () => {
   })
 
   it('reads the sign-in e-mail events, whose line carries only a masked address', () => {
-    // set/change are picked by a ternary the extraction above cannot read, like password set/change.
+    // set/change are both in the source; the first one sets the address, later ones change it.
     expect(EVENTS).toEqual(expect.arrayContaining(['auth.email.remove', 'auth.email.fail']))
-    expect(SERVER).toContain("first ? 'auth.email.set' : 'auth.email.change'")
+    expect(EVENTS).toEqual(expect.arrayContaining(['auth.email.set', 'auth.email.change']))
     expect(auditLabel('auth.email.change')).toBe('Changed their sign-in e-mail')
     expect(auditLine({ ev: 'auth.email.set', ok: true, name: 'Ana', msg: 'passkey · a…@e…' })).toEqual({ title: 'Added a sign-in e-mail', sub: 'Ana · passkey · a…@e…' })
     expect(auditLine({ ev: 'auth.email.fail', ok: false, name: 'Ana', msg: 'email-taken' }).sub).toBe('Ana · another profile already uses that e-mail')
@@ -173,7 +174,7 @@ describe('fmtWhen', () => {
 // "Password sign-in failed · wrong current password while changing it". A failed proof is its
 // own event now and names the change it was guarding.
 describe('a failed proof of ownership', () => {
-  const ACTS = [...new Set([...SERVER.matchAll(/proveOwner\(req, res, user, body, '([a-z-]+)'\)/g)].map(m => m[1]))]
+  const ACTS = [...new Set([...SERVER.matchAll(/ProveOwner\(r, user, body, "([a-z-]+)"\)/g)].map(m => m[1]))]
   it('names every change the server asks a proof for', () => {
     expect(ACTS.length).toBeGreaterThanOrEqual(7)
     for (const act of ACTS) expect(auditAct(act), act).not.toBe(act)

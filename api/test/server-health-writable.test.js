@@ -2,6 +2,7 @@
    full disk or a bind mount that had come back read-only, where every write path in the server is
    broken and the container's healthcheck (`wget --spider`, api/Dockerfile) still reads healthy.
    It writes a probe file under DATA_DIR now, and answers 503 when it cannot. */
+import { serverCmd } from './helpers.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -10,7 +11,6 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import webpush from 'web-push';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
@@ -24,12 +24,16 @@ function seedDir() {
   // Boot writes this one if it is missing, which a read-only directory would refuse before the
   // server ever listened — the point here is a server that is up and cannot write, not one that
   // cannot start. The keys have to be real: web-push validates them at setVapidDetails.
-  fs.writeFileSync(path.join(dir, 'vapid.json'), JSON.stringify(webpush.generateVAPIDKeys()));
+  const keys = crypto.createECDH('prime256v1');
+  keys.generateKeys();
+  fs.writeFileSync(path.join(dir, 'vapid.json'), JSON.stringify({
+    publicKey: keys.getPublicKey('base64url'), privateKey: keys.getPrivateKey('base64url')
+  }));
   return dir;
 }
 
 async function startServer(t, dataDir) {
-  const child = spawn(process.execPath, ['server.js'], {
+  const child = spawn(...serverCmd(), {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost' }
   });
@@ -53,6 +57,10 @@ test('a writable data directory answers 200, and says so', async t => {
 });
 
 test('a data directory the server cannot write to is 503, not healthy', async t => {
+  if (process.platform === 'win32') {
+    t.skip('POSIX directory modes do not revoke writes on Windows');
+    return;
+  }
   if (typeof process.getuid === 'function' && process.getuid() === 0) {
     t.skip('running as root: a mode that denies writes does not deny them to root');
     return;

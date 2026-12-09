@@ -180,7 +180,7 @@ answers on instead, and a key only if it wants one.
 - **Use an API key** → paste it. It is encrypted into `./data/coach.json` and is never shown
   again.
 - **List models** asks the endpoint what it serves and turns the model field into a picker.
-  Each provider has a starting default (it is in `api/coach/core/providers.js`, and it is a
+  Each provider has a starting default (it is in `coach/core/providers.js`, and it is a
   starting point, not a pin — names go stale, the list does not); the compatible endpoint has
   none, because it serves whatever you put behind it.
 - **Test the Coach** — a real round trip with no user data anywhere near it.
@@ -328,7 +328,7 @@ up to six changes to the **unfinished part of that session**, as cards you tick:
 | `move` | do it next, or last (only one not started) |
 | `rest` | its rest between sets, today |
 
-It is a job kind of its own (`adapt`, `POST /api/coach/adapt`, `api/coach/prompts/adapt.md`) with
+It is a job kind of its own (`adapt`, `POST /api/coach/adapt`, `coach/prompts/adapt.md`) with
 its own closed list, checked by `validateAdapt` against the session it was asked about: a change
 that names a logged set, an exercise whose sets are all done, an id outside the library slice or
 already in the session is refused and goes back for the one repair round. Nothing changes until
@@ -361,7 +361,7 @@ progression rule under it, so "double progression" is never the whole explanatio
 
 ### What the Coach reads, besides the plan and the log
 
-All built in `api/coach/core/context.js` and `payload.js`, by name, bounded, and small:
+All built in `coach/core/context.js` and `payload.js`, by name, bounded, and small:
 
 - `muscles`: work sets per target muscle over the last 7 days, the 4-week weekly average, the
   last 72 hours and days since it was trained (weekly volume and recovery);
@@ -387,7 +387,7 @@ everyone once more, because these are new.
 
 ### What the Coach can do from the chat
 
-A chat answer may carry **actions** (`api/coach/core/ask-actions.js`). Nothing is written until
+A chat answer may carry **actions** (`coach/core/ask-actions.js`). Nothing is written until
 you say yes, and the plan-shaped ones go through the same validators as everything else:
 
 - new routines (up to four, with weekdays): "make me three full-body routines with only bodyweight
@@ -622,7 +622,7 @@ Codex CLI. Everything else in this section is about those two.
 - **`coach`** — the same image plus `@anthropic-ai/claude-agent-sdk`. Around 455 MB.
 
 ```
-docker build --pull --target coach ./api          # or:
+docker build --pull --target coach -f api/Dockerfile .          # or:
 API_TARGET=coach docker compose up --build api
 ```
 
@@ -717,7 +717,7 @@ The App-Store build has no server of its own, so the Coach there is a choice mad
   server clamps to.
 
   Automatic reviews (weekly, or after every few workouts) run on the phone too, by the server's
-  rule (`api/coach/core/due.js`), but only while the app is open: there is no server to run them
+  rule (`coach/core/due.js`), but only while the app is open: there is no server to run them
   and an app does not run JavaScript while it is closed. So a review that is due runs right after
   the workout that completes the count, or on the first open after the weekly slot, and says
   something only when it has a suggestion. Up to v1.4.2 nothing ran them on a phone at all.
@@ -727,7 +727,7 @@ The App-Store build has no server of its own, so the Coach there is a choice mad
   addresses, `localhost`, a `.local` name, a single-word host name, and private or link-local
   IPv6 (`fd…`, `fe80…`). Anything else, any address on the internet, has to be `https://`: the
   key and your training data ride in the request. The check is in
-  `api/coach/core/providers.js` (`phoneMayCall`) and runs on every request, not only in the
+  `coach/core/providers.js` (`phoneMayCall`) and runs on every request, not only in the
   setup screen, because Android can only allow unencrypted traffic for the whole app
   (`network_security_config.xml`), while iOS allows it for local addresses only
   (`NSAllowsLocalNetworking`). A name like `ollama.lan` is not one of those: use the model's IP

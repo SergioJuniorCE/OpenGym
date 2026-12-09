@@ -1,12 +1,12 @@
 /* #1250: the Coach's custom exercises keep their equipment, muscles and aliases, from the model's
-   answer (api/coach/core/validate.js) to the profile (applyCreatedPlan → mergePlan → cleanCustom).
+   answer (coach/core/validate.js) to the profile (applyCreatedPlan → mergePlan → cleanCustom).
    The core keeps its own copy of the gate, since the API image cannot import the frontend; these
    tests hold the two copies together. */
 import { describe, it, expect } from 'vitest'
 import { applyCreatedPlan, CONSENT_VERSION } from './coach.js'
 import { MUSCLES, MUSCLE_MODEL } from './muscles.js'
 import { ALL_EQUIPMENT } from './equipment.js'
-import { validatePlan, CUSTOM_MUSCLES, customEquipment } from '../../../api/coach/core/validate.js'
+import { validatePlan, CUSTOM_MUSCLES, customEquipment } from '../../../coach/core/validate.js'
 
 describe('the core\'s custom-exercise gate matches the app\'s', () => {
   it('names the same muscles as plan-share.js cleanCustom', () => {

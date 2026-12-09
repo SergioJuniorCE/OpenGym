@@ -80,8 +80,9 @@ jobs:
             tz: America/Los_Angeles
             shift: ''
             shuffle: false
-          # The calendar six weeks on: fixed fixture dates that age out of a window.
-          - name: six weeks ahead
+          # Shift the browser fixtures to catch fixed calendar dates that age out of a window.
+          # Go reads Linux time directly, so its HTTP tests keep both client and server on real time.
+          - name: frontend six weeks ahead
             tz: UTC
             shift: '+42d'
             shuffle: false
@@ -103,9 +104,11 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
-          cache-dependency-path: |
-            frontend/package-lock.json
-            api/package-lock.json
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version-file: api/go.mod
+          cache-dependency-path: api/go.sum
       - name: Clock
         run: |
           sudo apt-get install -y -qq faketime >/dev/null
@@ -117,7 +120,8 @@ jobs:
           fi
       - run: npm ci --ignore-scripts --no-audit --no-fund
         working-directory: frontend
-      - run: npm ci --omit=optional --no-audit --no-fund
+      - name: Build Go API for integration tests
+        run: npm run pretest
         working-directory: api
       - name: Frontend suite
         id: fe
@@ -125,13 +129,13 @@ jobs:
         working-directory: frontend
         run: |
           LD_PRELOAD="${FAKE_PRELOAD:-}" node -e 'console.log("clock:", new Date().toString())'
-          LD_PRELOAD="${FAKE_PRELOAD:-}" npx vitest run ${{ matrix.shuffle && '--sequence.shuffle' || '' }} --reporter=default --reporter=json --outputFile.json=test-results.json
+          LD_PRELOAD="${FAKE_PRELOAD:-}" npx vitest run --maxWorkers=2 ${{ matrix.shuffle && '--sequence.shuffle' || '' }} --reporter=default --reporter=json --outputFile.json=test-results.json
       - name: API suite
         id: api
         continue-on-error: true
         working-directory: api
         run: >
-          LD_PRELOAD="${FAKE_PRELOAD:-}" node --test --test-reporter=spec --test-reporter-destination=stdout
+          node --test --test-concurrency=4 --test-reporter=spec --test-reporter-destination=stdout
           --test-reporter=../scripts/ci/node-test-reporter.mjs --test-reporter-destination=test-results.jsonl test/*.test.js
       - name: Report
         if: always()

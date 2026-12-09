@@ -5,7 +5,7 @@
 // token goes stale and the SDK renews it with the refresh token on its own.
 //
 // One small proxy plays the web container: /mcp to the mcp handler, everything else to the real
-// api/server.js in a child process, all on one origin as in production.
+// Go API in a child process, all on one origin as in production.
 import { describe, test, expect, beforeAll, afterAll } from 'vitest'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
@@ -13,14 +13,14 @@ import os from 'node:os'
 import path from 'node:path'
 import http from 'node:http'
 import { spawn } from 'node:child_process'
-import { fileURLToPath } from 'node:url'
+import { boundPort, serverCmd } from '../../api/test/helpers.mjs'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { UnauthorizedError } from '@modelcontextprotocol/sdk/client/auth.js'
 
-const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'api')
-const HAVE_API = fs.existsSync(path.join(API, 'node_modules', '@simplewebauthn', 'server'))
-if (!HAVE_API && process.env.CI) throw new Error('api/node_modules is missing: run `npm ci` in api/ before the MCP tests in CI')
+const [apiBin, apiArgs] = serverCmd()
+const HAVE_API = fs.existsSync(apiBin)
+if (!HAVE_API && process.env.CI) throw new Error('Build the Go API test binary with npm run pretest in api/.')
 
 const SECRET = crypto.randomBytes(32).toString('hex')
 const UID = 'u_oauth_a'
@@ -70,16 +70,12 @@ describe.skipIf(!HAVE_API)('the connector sign-in with the official MCP client',
     fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 })
     fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({ users: [{ id: UID, name: 'Ana', created: new Date().toISOString() }], creds: [], subs: [], invites: [] }))
     fs.writeFileSync(path.join(dataDir, `state-${UID}.json`), JSON.stringify(DOC))
-    child = spawn(process.execPath, ['server.js'], {
-      cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
+    child = spawn(apiBin, apiArgs, {
+      stdio: ['ignore', 'pipe', 'pipe'],
       env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: origin, RP_ID: 'localhost', MCP: 'on' },
     })
     child.stderr.on('data', d => { log += d })
-    apiPort = await new Promise((resolve, reject) => {
-      const give = setTimeout(() => reject(new Error('server never announced a port:\n' + log)), 20000)
-      child.stdout.on('data', d => { log += d; const m = /gym-api on :(\d+)/.exec(log); if (m) { clearTimeout(give); resolve(+m[1]) } })
-      child.once('exit', code => { clearTimeout(give); reject(new Error(`server exited (${code}):\n${log}`)) })
-    })
+    apiPort = await boundPort(child, () => log)
     delete process.env.OPENGYM_DATA
     const { createMcpHandler } = await import('../src/http.js')
     handle = createMcpHandler({ apiUrl: `http://127.0.0.1:${apiPort}`, allowedOrigins: [origin], publicOrigin: origin })

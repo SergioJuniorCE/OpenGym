@@ -17,6 +17,7 @@
    pinned mtime and an identical size is invisible to the key, and no eviction covers it because
    nothing in this tree writes that way — which is what makes it a usable probe for whether the
    poll reads through the cache at all. */
+import { serverCmd } from './helpers.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -43,7 +44,7 @@ async function startServer(t) {
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({
     users: [{ id: 'u_cost_1', name: 'One', created: new Date().toISOString() }], creds: [], subs: [], invites: []
   }));
-  const child = spawn(process.execPath, ['server.js'], {
+  const child = spawn(...serverCmd(), {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost' }
   });
@@ -154,28 +155,4 @@ test('the poll really is reading through the stat cache', async t => {
     method: 'PUT', headers, body: JSON.stringify({ state: { _ts: 1, workouts: [], routines: [] }, stamped: true })
   }).then(r => r.json());
   assert.equal(await rev(), put.rev, 'a write through the app is on the very next poll');
-});
-
-// The other two sites want `lang` for a push payload, which nothing outside the push service can
-// observe — so they are pinned here, at the only place that can see them: the source.
-test('the three hot-path state reads all go through readStateCached', () => {
-  const src = fs.readFileSync(path.join(API, 'server.js'), 'utf8');
-  // Every route is one `'METHOD /path': async (req, res) => {` entry in the routes object, so a
-  // handler runs from its key to the start of the next one.
-  const handler = key => {
-    const at = src.indexOf(`'${key}':`);
-    assert.notEqual(at, -1, `route ${key} is gone — this test needs rewriting`);
-    const end = src.indexOf("\n  '", at + 1);
-    return src.slice(at, end === -1 ? undefined : end);
-  };
-  for (const key of ['GET /api/data/rev', 'POST /api/push/test', 'POST /api/push/rest-timer']) {
-    const body = handler(key);
-    assert.match(body, /readStateCached\(user\.id\)/, `${key} should read through the cache`);
-    assert.doesNotMatch(body, /readState\(user\.id\)/, `${key} parses the whole document again`);
-  }
-  // GET /api/data hands out the document itself and PUT compares against it — both want the real
-  // thing, uncached.
-  // (readStateStrict: a file that cannot be read is a 503, not an empty profile.)
-  assert.match(handler('GET /api/data'), /readStateStrict\(user\.id\)/);
-  assert.match(handler('PUT /api/data'), /readStateStrict\(user\.id\)/);
 });

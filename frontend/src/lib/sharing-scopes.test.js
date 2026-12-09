@@ -1,20 +1,24 @@
 import { describe, it, expect } from 'vitest'
-import * as web from './sharing-scopes.js'
-import * as api from '../../../api/trainers/scopes.js'
+import { cleanScopes, leadScopes, sharesNothing, leadModeOf, TRAINER_DEFAULTS } from './sharing-scopes.js'
 
-// Code that exists twice on purpose (CLAUDE.md): the app's copy of the scope catalog must give
-// the same answers as the server's, or the consent screen would offer levels the server refuses.
-describe('sharing-scopes parity with api/trainers/scopes.js', () => {
-  it('has the same constants', () => {
-    for (const k of ['LEVELS', 'CATEGORIES', 'CATEGORY_IDS', 'TRAINER_DEFAULTS', 'LEAD_MODES']) expect(web[k], k).toEqual(api[k])
+// The server exercises the same rules in api/scopes/scopes_test.go.
+describe('sharing scope rules', () => {
+  const empty = { metrics: 'off', workouts: 'off', plans: 'off', bodyweight: 'off', measurements: 'off', photos: 'off', notes: 'off', nutrition: 'off' }
+  const trainer = { workouts: 'apply', photos: 'apply', unknown: 'apply' }
+
+  it('enforces category and lead caps and drops unknown fields', () => {
+    expect(cleanScopes(trainer)).toEqual({ ...empty, workouts: 'apply', photos: 'view' })
+    expect(cleanScopes(trainer, 'view')).toEqual({ ...empty, workouts: 'view', photos: 'view' })
+    expect(cleanScopes(null)).toEqual(empty)
+    expect(sharesNothing(empty)).toBe(true)
+    expect(sharesNothing(TRAINER_DEFAULTS)).toBe(false)
   })
-  it('cleans and derives the same way', () => {
-    const inputs = [{}, { workouts: 'apply', photos: 'apply', evil: 'x' }, web.TRAINER_DEFAULTS, { plans: 'suggest', notes: 'view' }, null]
-    for (const a of inputs) {
-      for (const cap of ['view', 'apply']) expect(web.cleanScopes(a, cap)).toEqual(api.cleanScopes(a, cap))
-      for (const mode of web.LEAD_MODES) for (const b of inputs) expect(web.leadScopes(mode, a, b)).toEqual(api.leadScopes(mode, a, b))
-      expect(web.sharesNothing(a)).toBe(api.sharesNothing(a))
-    }
-    expect(web.leadModeOf('x')).toBe(api.leadModeOf('x'))
+
+  it('lets a lead mirror or narrow the trainer access, or see names only', () => {
+    const picked = { plans: 'view', workouts: 'suggest' }
+    expect(leadModeOf('unknown')).toBe('row')
+    expect(leadScopes('row', trainer, picked)).toEqual({ ...empty, workouts: 'view' })
+    expect(leadScopes('mirror', trainer, picked)).toEqual({ ...empty, workouts: 'view', photos: 'view' })
+    expect(leadScopes('none', trainer, picked)).toEqual(empty)
   })
 })
